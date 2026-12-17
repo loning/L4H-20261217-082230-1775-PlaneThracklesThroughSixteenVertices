@@ -8,6 +8,22 @@ namespace ThrackleGeometry
 
 variable {n m : ℕ} {p : Fin n → P30} {a b : Fin m → Fin n} {c : Fin m → ℝ → P30}
 
+theorem outwardArc_contDiff_two (h : drawing30 p a b c) (v : Fin n) (i : Fin m) :
+    ContDiff ℝ 2 (outwardArc a c v i) := by
+  have hc : ContDiff ℝ 2 (c i) := (h.2.2.2.1 i).2.2.1.of_le (by simp)
+  rcases eq_or_ne (a i) v with hl | hl
+  · exact (show outwardArc a c v i = c i by funext t; exact ite_eq_left hl) ▸ hc
+  · have heq : outwardArc a c v i = fun t => c i (1-t) := by funext t; exact ite_eq_right hl
+    rw [heq]
+    exact hc.comp (contDiff_const.sub contDiff_id)
+
+theorem outwardArc_regular (h : drawing30 p a b c) (v : Fin n) (i : Fin m)
+    {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) : deriv (outwardArc a c v i) s ≠ 0 := by
+  rw [outwardArc_deriv_at]
+  apply smul_ne_zero
+  · split <;> norm_num
+  · exact (h.2.2.2.1 i).2.2.2.2.1 _ (outwardParameter_maps v i hs)
+
 /-- On the open first leg, the complete crosscut loop is locally the
 horizontal axis of the first leg's normal chart. -/
 theorem first_leg_normal_chart
@@ -28,26 +44,14 @@ theorem first_leg_normal_chart
   let f := outwardArc a c l.vertex l.edge
   let g := outwardArc a c k.vertex k.edge
   let B := euclideanHomeomorph ⁻¹' A ∪ g '' Icc 0 y.parameter
-  have hf : ContDiff ℝ 2 f := by
-    have hc : ContDiff ℝ 2 (c l.edge) := (h.2.2.2.1 l.edge).2.2.1.of_le (by simp)
-    rcases eq_or_ne (a l.edge) l.vertex with hl | hl
-    · exact (show f = c l.edge by funext t; exact ite_eq_left hl) ▸ hc
-    · have heq : f = fun t => c l.edge (1-t) := by funext t; exact ite_eq_right hl
-      rw [heq]
-      exact hc.comp (contDiff_const.sub contDiff_id)
+  have hf := outwardArc_contDiff_two h l.vertex l.edge
   have hfI : InjOn f (Icc 0 1) := by
     intro s hs t ht heq
     change outwardArc a c l.vertex l.edge s = outwardArc a c l.vertex l.edge t at heq
     rw [outwardArc_eq_parameter, outwardArc_eq_parameter] at heq
     exact outwardParameter_inj l.vertex l.edge ((h.2.2.2.1 l.edge).2.2.2.1
       (outwardParameter_maps l.vertex l.edge hs) (outwardParameter_maps l.vertex l.edge ht) heq)
-  have hfR (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) : deriv f s ≠ 0 := by
-    change deriv (outwardArc a c l.vertex l.edge) s ≠ 0
-    rw [outwardArc_deriv_at]
-    apply smul_ne_zero
-    · split <;> norm_num
-    · exact (h.2.2.2.1 l.edge).2.2.2.2.1 _ (outwardParameter_maps l.vertex l.edge hs)
-  obtain ⟨ε,hε,E,hsource,hEq⟩ := normalCoordinates_regular_arc f hf hfI hfR
+  obtain ⟨ε,hε,E,hsource,hEq⟩ := normalCoordinates_regular_arc f hf hfI (fun _ hs => outwardArc_regular h l.vertex l.edge hs)
   have hB : IsClosed B := (hA.preimage euclideanHomeomorph.continuous).union
     (isCompact_Icc.image (outwardArc_contDiff h k.vertex k.edge).continuous).isClosed
   have hK : IsClosed (euclideanHomeomorph '' (e '' cutRectangleWithCaps w δ)) :=

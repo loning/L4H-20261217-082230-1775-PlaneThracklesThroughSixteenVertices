@@ -21,7 +21,7 @@ private theorem drawing_leg_inside_from_ccw (h : drawing30 p a b c)
       (k.edge.val,k.vertex.val) (j.edge.val,j.vertex.val) = true := by
   obtain ⟨w,δ,s,e,hw,hδ,hs,he,hQ,hjac,hcover,_,hoff,exits,_,horder⟩ :=
     drawing_cut_boundary_precedes h hgp r
-  obtain ⟨A,W,V,hA,hAc,hJ,hWV,_,hside,hexit⟩ :=
+  obtain ⟨A,W,V,hA,hAc,hJ,hWV,_,hside,_,hexit⟩ :=
     drawing_exterior_regions h hgp hw hδ hs e hQ he hjac hcover hoff exits horder l k hlk hvk
   have hstart := third_leg_enters_ccw_region h (exits l) (exits k) hQ hlk hlj hjk hvk hvj
     hccw A hAc hA hJ hWV.right (fun q hq => (hside q hq).2)

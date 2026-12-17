@@ -1,6 +1,7 @@
 import DistinctLegExits
 import ExteriorFirstLegSide
 import ExteriorLegNormalChart
+import ExteriorJointRegion
 import NormalSideTransport
 
 open Set SmoothCrossings Thrackle
@@ -39,6 +40,11 @@ theorem drawing_exterior_regions (h : drawing30 p a b c) (hgp : noTripleOn c Fin
           euclideanHomeomorph (normalCoordinates (outwardArc a c a₁.vertex a₁.edge) (q,-u)) ∈ W) ∧
         (∀ᶠ u : ℝ in 𝓝[>] (0 : ℝ),
           euclideanHomeomorph (normalCoordinates (outwardArc a c a₁.vertex a₁.edge) (q,u)) ∈ V)) ∧
+      (∀ q ∈ Ioo 0 (exits a₂).parameter,
+        (∀ᶠ u : ℝ in 𝓝[>] (0 : ℝ),
+          euclideanHomeomorph (normalCoordinates (outwardArc a c a₂.vertex a₂.edge) (q,-u)) ∈ V) ∧
+        (∀ᶠ u : ℝ in 𝓝[>] (0 : ℝ),
+          euclideanHomeomorph (normalCoordinates (outwardArc a c a₂.vertex a₂.edge) (q,u)) ∈ W)) ∧
       ∀ l : DrawingLeg a b r, (a₁.edge ≠ l.edge ∨ a₁.vertex ≠ l.vertex) →
         (a₂.edge ≠ l.edge ∨ a₂.vertex ≠ l.vertex) →
         ∀ᶠ t in 𝓝[<] (exits l).parameter,
@@ -111,9 +117,13 @@ theorem drawing_exterior_regions (h : drawing30 p a b c) (hgp : noTripleOn c Fin
   have hq' : ∀ᶠ u : ℝ in 𝓝[>] (0 : ℝ), euclideanHomeomorph (E (q,-u)) ∈ W := by
     rw [heE]
     exact hqSide
-  have hside := normal_chart_transport_from_negative E (A ∪ P) W V hJ hWV
-    (Ioo 0 x.parameter) isPreconnected_Ioo hsE hlocal hq hq'
-  refine ⟨A,W,V,hC ▸ hAB.fst_subset,hAB.fst.isArc.isClosed,hJ,hWV,hV',?_,?_⟩
+  have hside := normal_chart_transport_sides E (A ∪ P) W V hJ hWV
+    (Ioo 0 x.parameter) isPreconnected_Ioo hsE hlocal hq (Or.inl hq')
+  have hsecond := second_leg_opposite_normal_region h x y hQ he hv A hAB.fst.isArc.isClosed
+    (hC ▸ hAB.fst_subset) W V hJ hWV (fun t ht => by
+      rw [← heE]
+      exact (hside t ht).2)
+  refine ⟨A,W,V,hC ▸ hAB.fst_subset,hAB.fst.isArc.isClosed,hJ,hWV,hV',?_,hsecond,?_⟩
   · rw [← heE]
     exact hside
   · intro l hl₁ hl₂

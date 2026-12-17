@@ -60,4 +60,52 @@ theorem two_ray_first_normal_region (f g : ℝ → Plane)
 
 #print axioms two_ray_first_normal_region
 
+
+/-- Along the second ray near a corner, the positive normal reaches the
+complement of the counterclockwise sector from the first to the second ray. -/
+theorem two_ray_second_normal_region (f g : ℝ → Plane)
+    (hf : ContDiff ℝ 1 f) (hg : ContDiff ℝ 1 g) (hfg : f 0 = g 0)
+    (e : OpenPartialHomeomorph Plane Plane) (he : (0,0) ∈ e.source)
+    (heq : (e : Plane → Plane) = (fun z => f z.1 + (g z.2 - g 0)))
+    (hd : crossingDet (deriv f 0) (deriv g 0) ≠ 0)
+    {ε : ℝ} (hε : 0 < ε) {V W : Set Schoenflies.Plane}
+    (hV : (euclideanHomeomorph ∘ e) '' (Ioo (0 : ℝ) ε ×ˢ Ioo (0 : ℝ) ε) ⊆ V)
+    (hW : (euclideanHomeomorph ∘ e) '' (
+        (Ioo (-ε) 0 ×ˢ Ioo (-ε) ε) ∪ (Ioo (-ε) ε ×ˢ Ioo (-ε) 0)) ⊆ W) :
+    ∀ᶠ x : ℝ in 𝓝[>] (0 : ℝ), ∀ᶠ t : ℝ in 𝓝[>] (0 : ℝ),
+      euclideanHomeomorph (normalCoordinates g (x,t)) ∈
+        if 0 < crossingDet (deriv f 0) (deriv g 0) then W else V := by
+  let swap := Homeomorph.prodComm ℝ ℝ
+  let E := swap.toOpenPartialHomeomorph.trans e
+  have hE : (0,0) ∈ E.source := by
+    change (0,0) ∈ (swap.toOpenPartialHomeomorph.trans e).source
+    rw [OpenPartialHomeomorph.trans_source,Homeomorph.toOpenPartialHomeomorph_source]
+    exact ⟨mem_univ _,he⟩
+  have hEs (z : Plane) : E z = e (z.2,z.1) := rfl
+  have hEq : (E : Plane → Plane) = fun z => g z.1 + (f z.2-f 0) := by
+    funext z
+    rw [hEs,heq,hfg]
+    abel_nf
+  have hpos : (euclideanHomeomorph ∘ E) '' (Ioo (0 : ℝ) ε ×ˢ Ioo (0 : ℝ) ε) ⊆ V := by
+    rintro _ ⟨z,hz,rfl⟩
+    exact hV ⟨(z.2,z.1),⟨hz.2,hz.1⟩,congrArg euclideanHomeomorph (hEs z).symm⟩
+  have hneg : (euclideanHomeomorph ∘ E) '' ((Ioo (-ε) 0 ×ˢ Ioo (-ε) ε) ∪
+      (Ioo (-ε) ε ×ˢ Ioo (-ε) 0)) ⊆ W := by
+    rintro _ ⟨z,hz,rfl⟩
+    refine hW ⟨(z.2,z.1),?_,congrArg euclideanHomeomorph (hEs z).symm⟩
+    exact hz.elim (fun h => Or.inr ⟨h.2,h.1⟩) (fun h => Or.inl ⟨h.2,h.1⟩)
+  have hswap : crossingDet (deriv g 0) (deriv f 0) =
+      -crossingDet (deriv f 0) (deriv g 0) := crossingDet_swap_values _ _
+  have hN := two_ray_first_normal_region g f hg hf E hE hEq
+    (hswap.symm ▸ neg_ne_zero.mpr hd) hε hpos hneg
+  have heq' : (if 0 < crossingDet (deriv g 0) (deriv f 0) then V else W) =
+      (if 0 < crossingDet (deriv f 0) (deriv g 0) then W else V) := by
+    rw [hswap]
+    rcases lt_or_gt_of_ne hd with hn | hp
+    · simp [hn,hn.not_gt]
+    · simp [hp,hp.not_gt]
+  rwa [heq'] at hN
+
+#print axioms two_ray_second_normal_region
+
 end ThrackleGeometry

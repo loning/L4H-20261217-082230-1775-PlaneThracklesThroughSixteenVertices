@@ -7,7 +7,7 @@ namespace ThrackleGeometry
 
 /-- A region assignment at one point of a connected side determines the
 assignment of both normal directions everywhere along the side. -/
-theorem normal_chart_transport_from_negative
+theorem normal_chart_transport_sides
     (e : OpenPartialHomeomorph Plane Plane) (J W V : Set Schoenflies.Plane)
     (hJ : Schoenflies.IsSeparating J) (hWV : Schoenflies.IsRegionPair J W V)
     (S : Set ℝ) (hS : IsPreconnected S)
@@ -15,7 +15,8 @@ theorem normal_chart_transport_from_negative
     (hlocal : ∀ s ∈ S, ∀ᶠ z : Plane in 𝓝 (s,0),
       euclideanHomeomorph (e z) ∈ J ↔ z.2 = 0)
     {s : ℝ} (hs : s ∈ S)
-    (hW : ∀ᶠ u : ℝ in 𝓝[>] (0 : ℝ), euclideanHomeomorph (e (s,-u)) ∈ W) :
+    (hanchor : (∀ᶠ u : ℝ in 𝓝[>] (0 : ℝ), euclideanHomeomorph (e (s,-u)) ∈ W) ∨
+      (∀ᶠ u : ℝ in 𝓝[>] (0 : ℝ), euclideanHomeomorph (e (s,u)) ∈ V)) :
     ∀ t ∈ S,
       (∀ᶠ u : ℝ in 𝓝[>] (0 : ℝ), euclideanHomeomorph (e (t,-u)) ∈ W) ∧
       (∀ᶠ u : ℝ in 𝓝[>] (0 : ℝ), euclideanHomeomorph (e (t,u)) ∈ V) := by
@@ -47,7 +48,7 @@ theorem normal_chart_transport_from_negative
     obtain ⟨_,hm,hn⟩ := (h₁.and h₂).exists
     exact disjoint_left.mp hWV.disjoint hm hn
   have hstart : negSide s W ∧ posSide s V :=
-    (hloc s hs).resolve_right fun h => hn s hW h.1
+    (hloc s hs).resolve_right fun h => hanchor.elim (fun hs => hn s hs h.1) (fun hs => hp s h.2 hs)
   have hconstant := normal_chart_positive_side_constant e J hJ S hS hsource hlocal
   intro t ht
   refine (hloc t ht).resolve_right fun hbad => ?_
@@ -57,6 +58,7 @@ theorem normal_chart_transport_from_negative
   · exact hp s (hwi.symm ▸ heq.mpr (hwi ▸ hbad.2)) hstart.2
   · exact hp t hbad.2 (hvi.symm ▸ heq.mp (hvi ▸ hstart.2))
 
-#print axioms normal_chart_transport_from_negative
+
+#print axioms normal_chart_transport_sides
 
 end ThrackleGeometry
