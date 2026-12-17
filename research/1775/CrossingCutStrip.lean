@@ -8,7 +8,7 @@ namespace ThrackleGeometry
 
 /-- In the fixed normal chart of a cut, an edge crossing the interior meets
 every sufficiently thin strip in one local subarc and has one end on each side. -/
-theorem crossing_cut_strip
+theorem crossing_cut_strip_with_caps
     (g f : ℝ → Plane) (hg : ContDiff ℝ 2 g) (hf : ContDiff ℝ 1 f)
     (s t : ℝ) (hs : s ∈ Ioo 0 1) (ht : t ∈ Ioo 0 1) (hreg : deriv g s ≠ 0)
     (hmeet : f t = g s) (htrans : crossingDet (deriv g s) (deriv f t) ≠ 0)
@@ -16,14 +16,14 @@ theorem crossing_cut_strip
     (heq : (e : Plane → Plane) = normalCoordinates g) :
     ∃ a b : ℝ, a ∈ Ioo 0 t ∧ b ∈ Ioo t 1 ∧
       (∀ u ∈ Icc a b, f u ∈ e.target ∧ (e.symm (f u)).1 ∈ Ioo 0 1) ∧
-      ∃ ε > 0, ∀ δ ∈ Ioo (0 : ℝ) ε,
+      ∃ ε > 0, ∀ δ ∈ Ioo (0 : ℝ) ε, ∀ w > 0,
         ∃ x ∈ Ioo a t, ∃ y ∈ Ioo t b,
           (e.symm (f x)).2 =
             (if 0 < crossingDet (deriv g s) (deriv f t) then -δ else δ) ∧
           (e.symm (f y)).2 =
             (if 0 < crossingDet (deriv g s) (deriv f t) then δ else -δ) ∧
-          (∀ u ∈ Icc a b, e.symm (f u) ∈ cutRectangle δ ↔ u ∈ Icc x y) ∧
-          (∀ u ∈ Icc a b, e.symm (f u) ∈ cutRectangleInterior δ ↔ u ∈ Ioo x y) := by
+          (∀ u ∈ Icc a b, e.symm (f u) ∈ cutRectangleWithCaps w δ ↔ u ∈ Icc x y) ∧
+          (∀ u ∈ Icc a b, e.symm (f u) ∈ cutRectangleInteriorWithCaps w δ ↔ u ∈ Ioo x y) := by
   let F := fun u => (e.symm (f u)).2
   have hz : e (s, 0) = f t := by rw [heq, normalCoordinates, hmeet]; simp
   have hft : f t ∈ e.target := hz ▸ e.map_source he
@@ -65,11 +65,11 @@ theorem crossing_cut_strip
     (e.symm.continuousOn.comp hf.continuous.continuousOn (fun u hu => (hlocal u hu).1)).snd
   have hFzero : F t = 0 := congrArg Prod.snd hzero
   refine ⟨a,b,⟨by dsimp [a]; linarith,hat⟩,⟨htb,by dsimp [b]; linarith⟩,hlocal,?_⟩
-  have hstrip (δ : ℝ) (hδ : 0 < δ) (u : ℝ) (hu : u ∈ Icc a b) :
-      (e.symm (f u) ∈ cutRectangle δ ↔ F u ∈ Icc (-δ) δ) ∧
-      (e.symm (f u) ∈ cutRectangleInterior δ ↔ F u ∈ Ioo (-δ) δ) := by
+  have hstrip (δ w : ℝ) (hw : 0 < w) (u : ℝ) (hu : u ∈ Icc a b) :
+      (e.symm (f u) ∈ cutRectangleWithCaps w δ ↔ F u ∈ Icc (-δ) δ) ∧
+      (e.symm (f u) ∈ cutRectangleInteriorWithCaps w δ ↔ F u ∈ Ioo (-δ) δ) := by
     have hz' := (hlocal u hu).2
-    have hq : (e.symm (f u)).1 ∈ Ioo (-δ) (1 + δ) :=
+    have hq : (e.symm (f u)).1 ∈ Ioo (-w) (1 + w) :=
       ⟨by linarith [hz'.1],by linarith [hz'.2]⟩
     have hq' := Ioo_subset_Icc_self hq
     change (_ ∧ F u ∈ Icc (-δ) δ ↔ F u ∈ Icc (-δ) δ) ∧
@@ -78,16 +78,16 @@ theorem crossing_cut_strip
   rcases hmon with ⟨hmono,hpos⟩ | ⟨hanti,hneg⟩
   · obtain ⟨ε,hε,h⟩ := monotone_strip_parameters hat htb hF (hmono.mono habη) hFzero
     refine ⟨ε,hε,?_⟩
-    intro δ hδ
+    intro δ hδ w hw
     obtain ⟨x,hx,y,hy,hx',hy',hc',ho'⟩ := h δ hδ
     exact ⟨x,hx,y,hy, by simpa [hpos,F], by simpa [hpos,F],
-      fun u hu => (hstrip δ hδ.1 u hu).1.trans (hc' u hu),
-      fun u hu => (hstrip δ hδ.1 u hu).2.trans (ho' u hu)⟩
+      fun u hu => (hstrip δ w hw u hu).1.trans (hc' u hu),
+      fun u hu => (hstrip δ w hw u hu).2.trans (ho' u hu)⟩
   · have hmono : StrictMonoOn (fun u => -F u) (Icc a b) :=
       fun x hx y hy hxy => neg_lt_neg (hanti (habη hx) (habη hy) hxy)
     obtain ⟨ε,hε,h⟩ := monotone_strip_parameters hat htb hF.neg hmono (neg_eq_zero.mpr hFzero)
     refine ⟨ε,hε,?_⟩
-    intro δ hδ
+    intro δ hδ w hw
     obtain ⟨x,hx,y,hy,hx',hy',hc',ho'⟩ := h δ hδ
     have hcmp (u : ℝ) : (F u ∈ Icc (-δ) δ ↔ -F u ∈ Icc (-δ) δ) ∧
         (F u ∈ Ioo (-δ) δ ↔ -F u ∈ Ioo (-δ) δ) := by
@@ -95,8 +95,28 @@ theorem crossing_cut_strip
       constructor <;> constructor <;> intro hz <;> constructor <;> linarith [hz.1,hz.2]
     exact ⟨x,hx,y,hy, by simpa [hneg.not_gt,F] using congrArg Neg.neg hx',
       by simpa [hneg.not_gt,F] using congrArg Neg.neg hy',
-      fun u hu => (hstrip δ hδ.1 u hu).1.trans ((hcmp u).1.trans (hc' u hu)),
-      fun u hu => (hstrip δ hδ.1 u hu).2.trans ((hcmp u).2.trans (ho' u hu))⟩
+      fun u hu => (hstrip δ w hw u hu).1.trans ((hcmp u).1.trans (hc' u hu)),
+      fun u hu => (hstrip δ w hw u hu).2.trans ((hcmp u).2.trans (ho' u hu))⟩
+
+theorem crossing_cut_strip
+    (g f : ℝ → Plane) (hg : ContDiff ℝ 2 g) (hf : ContDiff ℝ 1 f)
+    (s t : ℝ) (hs : s ∈ Ioo 0 1) (ht : t ∈ Ioo 0 1) (hreg : deriv g s ≠ 0)
+    (hmeet : f t = g s) (htrans : crossingDet (deriv g s) (deriv f t) ≠ 0)
+    (e : OpenPartialHomeomorph Plane Plane) (he : (s, 0) ∈ e.source)
+    (heq : (e : Plane → Plane) = normalCoordinates g) :
+    ∃ a b : ℝ, a ∈ Ioo 0 t ∧ b ∈ Ioo t 1 ∧
+      (∀ u ∈ Icc a b, f u ∈ e.target ∧ (e.symm (f u)).1 ∈ Ioo 0 1) ∧
+      ∃ ε > 0, ∀ δ ∈ Ioo (0 : ℝ) ε,
+        ∃ x ∈ Ioo a t, ∃ y ∈ Ioo t b,
+          (e.symm (f x)).2 =
+            (if 0 < crossingDet (deriv g s) (deriv f t) then -δ else δ) ∧
+          (e.symm (f y)).2 =
+            (if 0 < crossingDet (deriv g s) (deriv f t) then δ else -δ) ∧
+          (∀ u ∈ Icc a b, e.symm (f u) ∈ cutRectangle δ ↔ u ∈ Icc x y) ∧
+          (∀ u ∈ Icc a b, e.symm (f u) ∈ cutRectangleInterior δ ↔ u ∈ Ioo x y) := by
+  obtain ⟨a,b,ha,hb,hloc,ε,hε,h⟩ :=
+    crossing_cut_strip_with_caps g f hg hf s t hs ht hreg hmeet htrans e he heq
+  exact ⟨a,b,ha,hb,hloc,ε,hε,fun δ hδ => h δ hδ δ hδ.1⟩
 
 #print axioms crossing_cut_strip
 

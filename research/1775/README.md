@@ -4,7 +4,7 @@ The frozen `drawing30` definition permits interior triple points. Lean proves th
 
 A smooth cutoff translation preserves the endpoints, regularity, injectivity and unique transverse pair crossings of a moved edge. A finite induction then removes all interior triple points. The proof reads crossing orders from the parameters and vertex rotations from the outgoing tangent angles. It assembles each triangle from three subarcs and applies the Jordan curve theorem to its image. A transverse crossing switches the inside colour, and the parity of the crossed sides gives the equation in (T). [General position](NoTripleThrackle.lean) · [Condition (T)](DrawingConditionT.lean)
 
-For condition (K), Lean constructs a common closed rectangular neighborhood in normal coordinates along any edge. Every independent edge intersects that neighborhood in one closed parameter interval. Its ends lie on opposite long sides, with the sides given by the crossing sign in the extracted pattern. The boundary order of all legs, the treatment of adjacent edges at the two ends of the cut, and the signed intersection count remain open. [Lean theorem](DrawingCutCrossings.lean) · [Filković §2.3](https://arxiv.org/html/2612.01414v1#S2.SS3)
+For condition (K), Lean constructs a common closed rectangular neighborhood in normal coordinates along any edge. Each independent edge meets it in one closed subarc that crosses from one long side to the other. The sides agree with the crossing sign in the extracted pattern. Each adjacent edge meets the neighborhood in one initial subarc when parametrized away from the shared vertex. Its unique exit is on a long side selected by the outgoing tangent. The boundary order of all legs and the signed intersection count remain open. [Lean theorem](DrawingCut.lean) · [Filković §2.3](https://arxiv.org/html/2612.01414v1#S2.SS3)
 
 The 16-vertex target also requires connecting the finite graph coverage and the certificate results to the frozen drawing. [Certificate interface](https://github.com/trivial-si/ctc/blob/80fed7267f0df626ac98b610164c63117e195310/lean/formula/ThrackleFormula/Theorem.lean#L70-L82)
 
@@ -12,7 +12,7 @@ The 16-vertex target also requires connecting the finite graph coverage and the 
 
 Use Lean 4.35.0 and set `LEAN_PATH` to include the topic's compiled dependencies. For `ctc_src` use the root of Filković's repository at commit `80fed7267f0df626ac98b610164c63117e195310`. For `schoenflies_src` use the root of Álvaro Begué's repository at commit `05a43d29cde026618777db3d4e4316204ccca237`. The script copies both source sets to its own build directory. It adapts one proof in Begué's `Subarc.lean` for the topic's newer Mathlib. [Topic lock](../../lean/environment/lake-manifest.json) · [Filković source](https://github.com/trivial-si/ctc/tree/80fed7267f0df626ac98b610164c63117e195310/lean/formula/ThrackleFormula) · [Begué source](https://github.com/alonamaloh/schoenflies-lean/tree/05a43d29cde026618777db3d4e4316204ccca237)
 
-Run from the topic checkout. Both checkpoints report `propext`, `Classical.choice` and `Quot.sound`.
+Run from the topic checkout. The checkpoints report `propext`, `Classical.choice` and `Quot.sound`.
 
 ~~~sh
 set -eu
@@ -46,7 +46,8 @@ for module in SmoothCrossings LocalPerturbation AvoidFinitePoints PerturbFiniteC
     TriangleParity DrawingColouring DrawingSideCounts DrawingConditionT \
     DrawingExistsT CompactInjectiveThickening NormalCoordinates NormalCrossingSign \
     StrictDerivativeOrder NormalCrossingMonotone CutEdgeLocalization CutRectangle \
-    StripParameters CrossingCutStrip DrawingCutCrossings; do
+    StripParameters CrossingCutStrip DrawingCutCrossings OutwardArc \
+    CutEndpointDisplacement CutEndpointStrip DrawingAdjacentCut DrawingCut; do
   lean -j 1 -t 0 --trust=0 -o "$check_dir/proof/$module.olean" "research/1775/$module.lean"
 done
 ~~~

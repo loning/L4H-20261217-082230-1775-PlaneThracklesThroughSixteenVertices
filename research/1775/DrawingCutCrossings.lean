@@ -6,7 +6,7 @@ open scoped Topology
 
 namespace ThrackleGeometry
 
-private theorem cut_crossing_data
+theorem cut_crossing_data
     {n m : ℕ} {p : Fin n → P30} {a b : Fin m → Fin n} {c : Fin m → ℝ → P30}
     (h : drawing30 p a b c) (r i : Fin m) (hi : i ≠ r) (hir : independent a b i r)
     (e : OpenPartialHomeomorph Plane Plane)
@@ -14,12 +14,12 @@ private theorem cut_crossing_data
     (heq : (e : Plane → Plane) = normalCoordinates (c r)) :
     ∃ l u : ℝ, l ∈ Ioo 0 (meeting h i r).1 ∧ u ∈ Ioo (meeting h i r).1 1 ∧
       (∀ t ∈ Icc l u, c i t ∈ e.target ∧ (e.symm (c i t)).1 ∈ Ioo 0 1) ∧
-      ∃ ε > 0, ∀ δ ∈ Ioo (0 : ℝ) ε,
+      ∃ ε > 0, ∀ δ ∈ Ioo (0 : ℝ) ε, ∀ w > 0,
         ∃ x ∈ Ioo l (meeting h i r).1, ∃ y ∈ Ioo (meeting h i r).1 u,
           (e.symm (c i x)).2 = (if crossingSign h i r = 1 then δ else -δ) ∧
           (e.symm (c i y)).2 = (if crossingSign h i r = 1 then -δ else δ) ∧
-          (∀ t ∈ Icc l u, e.symm (c i t) ∈ cutRectangle δ ↔ t ∈ Icc x y) ∧
-          (∀ t ∈ Icc l u, e.symm (c i t) ∈ cutRectangleInterior δ ↔ t ∈ Ioo x y) := by
+          (∀ t ∈ Icc l u, e.symm (c i t) ∈ cutRectangleWithCaps w δ ↔ t ∈ Icc x y) ∧
+          (∀ t ∈ Icc l u, e.symm (c i t) ∈ cutRectangleInteriorWithCaps w δ ↔ t ∈ Ioo x y) := by
   obtain ⟨ht,hs⟩ := meeting_interior h hi hir
   obtain ⟨ht',hs',hmeet⟩ := meeting_spec h hi
   let t := (meeting h i r).1
@@ -32,10 +32,10 @@ private theorem cut_crossing_data
   have hg : ContDiff ℝ 2 (c r) := (h.2.2.2.1 r).2.2.1.of_le (by simp)
   have hf : ContDiff ℝ 1 (c i) := (h.2.2.2.1 i).2.2.1.of_le (by simp)
   obtain ⟨l,u,hl,hu,hlocal,ε,hε,hstrip⟩ :=
-    crossing_cut_strip (c r) (c i) hg hf s t hs ht hrreg hmeet hdet e (hsource _ hs') heq
+    crossing_cut_strip_with_caps (c r) (c i) hg hf s t hs ht hrreg hmeet hdet e (hsource _ hs') heq
   refine ⟨l,u,hl,hu,hlocal,ε,hε,?_⟩
-  intro δ hδ
-  obtain ⟨x,hx,y,hy,hx',hy',hc,ho⟩ := hstrip δ hδ
+  intro δ hδ w hw
+  obtain ⟨x,hx,y,hy,hx',hy',hc,ho⟩ := hstrip δ hδ w hw
   have hs' : (0 < crossingDet (deriv (c r) s) (deriv (c i) t)) ↔
       crossingSign h i r ≠ 1 := by
     unfold crossingSign
@@ -59,7 +59,7 @@ private theorem cut_crossing_data
       simpa [hsign,hnot] using hy'
     · simpa [hsign,hs'.mpr hsign] using hy'
 
-private theorem in_chart_image_iff {e : OpenPartialHomeomorph Plane Plane} {Q : Set Plane}
+theorem in_chart_image_iff {e : OpenPartialHomeomorph Plane Plane} {Q : Set Plane}
     (hQ : Q ⊆ e.source) {z : Plane} (hz : z ∈ e.target) :
     z ∈ e '' Q ↔ e.symm z ∈ Q := by
   constructor
@@ -138,7 +138,7 @@ theorem drawing_cut_crossings
   refine ⟨δ,e,hδη.1,heq,hQ,hcompact,hopen,hcovers,?_⟩
   intro i hi hir
   let j : J := ⟨i,hi,hir⟩
-  obtain ⟨x,hx,y,hy,hx',hy',hc,ho⟩ := hstrip j δ (hδε j)
+  obtain ⟨x,hx,y,hy,hx',hy',hc,ho⟩ := hstrip j δ (hδε j) δ hδη.1
   have hxB : x ∈ Icc (l j) (u j) := ⟨hx.1.le,(hx.2.trans (hu j).1).le⟩
   have hyB : y ∈ Icc (l j) (u j) := ⟨((hl j).2.trans hy.1).le,hy.2.le⟩
   have action (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) (hm : c i t ∈ e '' cutRectangle δ) :
