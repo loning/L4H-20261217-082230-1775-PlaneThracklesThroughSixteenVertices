@@ -93,6 +93,8 @@ theorem drawing_cut_neighborhood (h : drawing30 p a b c) (r : Fin m)
         ∃ x ∈ Ioo 0 (meeting h i r).1, ∃ y ∈ Ioo (meeting h i r).1 1,
           (e.symm (c i x)).2 = (if crossingSign h i r = 1 then δ else -δ) ∧
           (e.symm (c i y)).2 = (if crossingSign h i r = 1 then -δ else δ) ∧
+          deriv (fun t => (e.symm (c i t)).2) x ≠ 0 ∧
+          deriv (fun t => (e.symm (c i t)).2) y ≠ 0 ∧
           (e.symm (c i x)).1 ∈ Ioo 0 1 ∧ (e.symm (c i y)).1 ∈ Ioo 0 1 ∧
           |(e.symm (c i x)).1 - (meeting h i r).2| < τ ∧
           |(e.symm (c i y)).1 - (meeting h i r).2| < τ ∧
@@ -104,6 +106,7 @@ theorem drawing_cut_neighborhood (h : drawing30 p a b c) (r : Fin m)
         ∃ x ∈ Ioo (0 : ℝ) 1, x ∈ V e i v ∧
           (e.symm (f x)).2 =
             (if 0 < crossingDet (deriv (c r) s) (outgoingTangent a c v i) then δ else -δ) ∧
+          deriv (fun t => (e.symm (f t)).2) x ≠ 0 ∧
           (e.symm (f x)).1 ∈ Ioo (-w) (1+w) ∧
           |(e.symm (f x)).1 - s| < τ ∧
           (∀ t ∈ Icc (0 : ℝ) 1, f t ∈ e '' cutRectangleWithCaps w δ ↔ t ∈ Icc 0 x) ∧
@@ -121,7 +124,7 @@ theorem drawing_cut_neighborhood (h : drawing30 p a b c) (r : Fin m)
   choose l u hl hu hloc ε hε hstrip using hJ
   have hA (j : A) := drawing_adjacent_cut_cap h r j.1.1 j.1.2 j.2.1 j.2.2.1
     j.2.2.2 e hsource heq (hV e heq hsource j.1.1 j.1.2).1 (hV e heq hsource j.1.1 j.1.2).2
-  choose bcap M hbcap hbcap1 hM htarget hcloseV θ hθ hcap using hA
+  choose bcap M hbcap hbcap1 hM htarget hcloseV hderiv θ hθ hcap using hA
   let U (i : Fin m) : Set ℝ :=
     if hi : i ≠ r ∧ independent a b i r then Ioo (l ⟨i,hi⟩) (u ⟨i,hi⟩)
     else ⋂ j : A, if j.1.1 = i then (outwardParameter a j.1.2 i) ⁻¹' Iio (bcap j) else univ
@@ -196,7 +199,8 @@ theorem drawing_cut_neighborhood (h : drawing30 p a b c) (r : Fin m)
       rw [dite_eq_left hj] at ht'
       exact Ioo_subset_Icc_self ht'
     refine ⟨x,⟨(hl j).1.trans hx.1,hx.2⟩,y,⟨hy.1,hy.2.trans (hu j).2⟩,
-      hx',hy',(hloc j x hxB).2.1,(hloc j y hyB).2.1,(hloc j x hxB).2.2,(hloc j y hyB).2.2,?_,?_⟩
+      hx',hy',(hloc j x hxB).2.2.2,(hloc j y hyB).2.2.2,
+      (hloc j x hxB).2.1,(hloc j y hyB).2.1,(hloc j x hxB).2.2.1,(hloc j y hyB).2.2.1,?_,?_⟩
     · intro t ht
       constructor
       · intro hm
@@ -244,7 +248,7 @@ theorem drawing_cut_neighborhood (h : drawing30 p a b c) (r : Fin m)
       change outwardParameter a v i (outwardParameter a v i t) < bcap j at hparam
       rw [outwardParameter_involutive v i t] at hparam
       exact ⟨ht.1,hparam.le⟩
-    refine ⟨x,⟨hx.1,hx.2.trans (hbcap1 j)⟩,hcloseV j (Ioo_subset_Icc_self hx),hxy,?_,hclose.trans (hwSmall.trans_le (min_le_right ..)),?_,?_⟩
+    refine ⟨x,⟨hx.1,hx.2.trans (hbcap1 j)⟩,hcloseV j (Ioo_subset_Icc_self hx),hxy,hderiv j x (Ioo_subset_Icc_self hx),?_,hclose.trans (hwSmall.trans_le (min_le_right ..)),?_,?_⟩
     · simpa only [w,hleft] using hxx
     · intro t ht
       constructor

@@ -22,6 +22,8 @@ theorem drawing_cut_corner_boundary_iff (h : drawing30 p a b c) (r : Fin m)
         ∃ x ∈ Ioo 0 (meeting h i r).1, ∃ y ∈ Ioo (meeting h i r).1 1,
           (e.symm (c i x)).2 = (if crossingSign h i r = 1 then δ else -δ) ∧
           (e.symm (c i y)).2 = (if crossingSign h i r = 1 then -δ else δ) ∧
+          deriv (fun t => (e.symm (c i t)).2) x ≠ 0 ∧
+          deriv (fun t => (e.symm (c i t)).2) y ≠ 0 ∧
           (e.symm (c i x)).1 ∈ Ioo 0 1 ∧ (e.symm (c i y)).1 ∈ Ioo 0 1 ∧
           |(e.symm (c i x)).1 - (meeting h i r).2| < τ ∧
           |(e.symm (c i y)).1 - (meeting h i r).2| < τ ∧
@@ -34,6 +36,7 @@ theorem drawing_cut_corner_boundary_iff (h : drawing30 p a b c) (r : Fin m)
         x ∈ Ioo (0 : ℝ) 1 ∧
         (e.symm (f x)).2 =
           (if 0 < crossingDet (deriv (c r) s) (outgoingTangent a c v i) then δ else -δ) ∧
+        deriv (fun t => (e.symm (f t)).2) x ≠ 0 ∧
         (e.symm (f x)).1 ∈ Ioo (-w) (1+w) ∧
         |(e.symm (f x)).1 - s| < τ ∧
         (∀ t ∈ Icc (0 : ℝ) 1, f t ∈ e '' cutRectangleWithCaps w δ ↔ t ∈ Icc 0 x) ∧

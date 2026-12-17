@@ -19,6 +19,7 @@ theorem drawing_adjacent_cut_cap (h : drawing30 p a b c) (r i : Fin m) (v : Fin 
     let f := outwardArc a c v i
     ∃ b M : ℝ, 0 < b ∧ b < 1 ∧ 0 < M ∧
       MapsTo f (Icc 0 b) e.target ∧ Icc 0 b ⊆ V ∧
+      (∀ u ∈ Icc 0 b, deriv (fun t => (e.symm (f t)).2) u ≠ 0) ∧
       ∃ ε > 0, ∀ δ ∈ Ioo (0 : ℝ) ε, ∀ C > M,
         ∃ t ∈ Ioo 0 b,
           (e.symm (f t)).2 =

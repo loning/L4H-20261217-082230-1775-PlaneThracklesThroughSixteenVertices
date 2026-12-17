@@ -14,7 +14,8 @@ theorem cut_crossing_data
     (heq : (e : Plane → Plane) = normalCoordinates (c r)) :
     ∃ l u : ℝ, l ∈ Ioo 0 (meeting h i r).1 ∧ u ∈ Ioo (meeting h i r).1 1 ∧
       (∀ t ∈ Icc l u, c i t ∈ e.target ∧ (e.symm (c i t)).1 ∈ Ioo 0 1 ∧
-        |(e.symm (c i t)).1 - (meeting h i r).2| < τ) ∧
+        |(e.symm (c i t)).1 - (meeting h i r).2| < τ ∧
+        deriv (fun u => (e.symm (c i u)).2) t ≠ 0) ∧
       ∃ ε > 0, ∀ δ ∈ Ioo (0 : ℝ) ε, ∀ w > 0,
         ∃ x ∈ Ioo l (meeting h i r).1, ∃ y ∈ Ioo (meeting h i r).1 u,
           (e.symm (c i x)).2 = (if crossingSign h i r = 1 then δ else -δ) ∧

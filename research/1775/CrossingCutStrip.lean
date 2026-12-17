@@ -1,4 +1,5 @@
 import StripParameters
+import CutExitDerivativeNear
 import CutRectangle
 
 open Set SmoothCrossings Filter
@@ -15,7 +16,8 @@ theorem crossing_cut_strip_with_caps
     (e : OpenPartialHomeomorph Plane Plane) (he : (s, 0) ∈ e.source)
     (heq : (e : Plane → Plane) = normalCoordinates g) :
     ∃ a b : ℝ, a ∈ Ioo 0 t ∧ b ∈ Ioo t 1 ∧
-      (∀ u ∈ Icc a b, f u ∈ e.target ∧ (e.symm (f u)).1 ∈ Ioo 0 1 ∧ |(e.symm (f u)).1 - s| < τ) ∧
+      (∀ u ∈ Icc a b, f u ∈ e.target ∧ (e.symm (f u)).1 ∈ Ioo 0 1 ∧ |(e.symm (f u)).1 - s| < τ ∧
+        deriv (fun t => (e.symm (f t)).2) u ≠ 0) ∧
       ∃ ε > 0, ∀ δ ∈ Ioo (0 : ℝ) ε, ∀ w > 0,
         ∃ x ∈ Ioo a t, ∃ y ∈ Ioo t b,
           (e.symm (f x)).2 =
@@ -30,14 +32,16 @@ theorem crossing_cut_strip_with_caps
   have hzero : e.symm (f t) = (s, 0) := hz ▸ e.left_inv he
   have hc : ContinuousAt (fun u => e.symm (f u)) t :=
     (e.symm.continuousAt hft).comp hf.continuous.continuousAt
-  have hl : ∀ᶠ u in 𝓝 t, f u ∈ e.target ∧ (e.symm (f u)).1 ∈ Ioo 0 1 ∧ |(e.symm (f u)).1 - s| < τ := by
+  have hl : ∀ᶠ u in 𝓝 t, f u ∈ e.target ∧ (e.symm (f u)).1 ∈ Ioo 0 1 ∧ |(e.symm (f u)).1 - s| < τ ∧
+      deriv F u ≠ 0 := by
     have ho : ∀ᶠ u in 𝓝 t, f u ∈ e.target := hf.continuous.continuousAt (e.open_target.mem_nhds hft)
     have hmem : (e.symm (f t)).1 ∈ Ioo (0 : ℝ) 1 := by rw [hzero]; exact hs
     have heps : (e.symm (f t)).1 ∈ Metric.ball s τ := by rw [hzero]; exact Metric.mem_ball_self hτ
     have hclose := hc.fst (Metric.isOpen_ball.mem_nhds heps)
-    filter_upwards [ho, hc.fst (isOpen_Ioo.mem_nhds hmem), hclose] with u hu hmid hdist
+    have hder := normal_crossing_derivative_nearby g f hg hreg hf.contDiffAt hmeet e he heq htrans
+    filter_upwards [ho, hc.fst (isOpen_Ioo.mem_nhds hmem), hclose, hder] with u hu hmid hdist hdu
     change (e.symm (f u)).1 ∈ Metric.ball s τ at hdist
-    exact ⟨hu,hmid,by simpa only [Metric.mem_ball,Real.dist_eq] using hdist⟩
+    exact ⟨hu,hmid,by simpa only [Metric.mem_ball,Real.dist_eq] using hdist,hdu.2.1⟩
   obtain ⟨κ,hκ,hκb⟩ := Metric.eventually_nhds_iff_ball.mp hl
   obtain ⟨η,hη,hmon⟩ := normalCoordinate_crossing_monotone g f hg s t hreg
     hf.contDiffAt hmeet e he heq htrans
@@ -64,7 +68,7 @@ theorem crossing_cut_strip_with_caps
     intro u hu
     exact ⟨by dsimp [a] at hu; linarith [hu.1],by dsimp [b] at hu; linarith [hu.2]⟩
   have hlocal : ∀ u ∈ Icc a b, f u ∈ e.target ∧ (e.symm (f u)).1 ∈ Ioo 0 1 ∧
-      |(e.symm (f u)).1 - s| < τ :=
+      |(e.symm (f u)).1 - s| < τ ∧ deriv F u ≠ 0 :=
     fun u hu => hκb u (habκ hu)
   have hF : ContinuousOn F (Icc a b) :=
     (e.symm.continuousOn.comp hf.continuous.continuousOn (fun u hu => (hlocal u hu).1)).snd

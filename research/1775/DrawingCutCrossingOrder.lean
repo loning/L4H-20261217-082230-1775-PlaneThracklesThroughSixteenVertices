@@ -33,7 +33,7 @@ theorem drawing_cut_crossing_endpoint_order
     (fun _ _ _ _ _ => ⟨isOpen_univ,mem_univ _⟩)
   let J := {i : Fin m // i ≠ r ∧ independent a b i r}
   have hJ (i : J) := hcross i.1 i.2.1 i.2.2
-  choose x hx y hy hxY hyY _ _ hxclose hyclose hc _ using hJ
+  choose x hx y hy hxY hyY _ _ _ _ hxclose hyclose hc _ using hJ
   let tailExit (i : Fin m) := if hi : i ≠ r ∧ independent a b i r then x ⟨i,hi⟩ else 0
   let headExit (i : Fin m) := if hi : i ≠ r ∧ independent a b i r then y ⟨i,hi⟩ else 0
   have htx (i : Fin m) (hi : i ≠ r ∧ independent a b i r) : tailExit i = x ⟨i,hi⟩ := by

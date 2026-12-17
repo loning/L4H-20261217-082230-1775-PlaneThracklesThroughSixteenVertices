@@ -70,10 +70,10 @@ theorem drawing_cut_boundary_precedes (h : drawing30 p a b c)
   have hexit (l : DrawingLeg a b r) :
       ∃ z : CutLegExit l c w δ e, LegExitLocation h l δ τ exit e z.point ∧ Meets l z := by
     by_cases hi : independent a b l.edge r
-    · obtain ⟨x,hx,y,hy,hxs,hys,hxw,hyw,hxc,hyc,hc,ho⟩ := hcross l.edge l.edge_ne_cut hi
+    · obtain ⟨x,hx,y,hy,hxs,hys,hxd,hyd,hxw,hyw,hxc,hyc,hc,ho⟩ := hcross l.edge l.edge_ne_cut hi
       obtain ⟨z,hp,hz⟩ := independent_cut_leg_exit l hw e (crossingSign h l.edge r)
         ⟨hx.1,hx.2.trans (hy.1.trans hy.2)⟩ ⟨hx.1.trans (hx.2.trans hy.1),hy.2⟩ (hx.2.trans hy.1)
-        hxs hys hxw hyw hc ho
+        hxs hys hxd hyd hxw hyw hc ho
       refine ⟨z, .crossing hi ?_ ?_,?_⟩
       · rw [hz]
         split <;> assumption
@@ -103,8 +103,8 @@ theorem drawing_cut_boundary_precedes (h : drawing30 p a b c)
         rw [hp, exterior_crossing_parameter_independent h hgp hi l.vertex hx hy hpar]
         exact ⟨fun hlt => ⟨(outwardParameter_interior l.vertex l.edge hm).1,hlt⟩, fun ht => ht.2⟩
     · obtain ⟨u,hu,hur⟩ := shared_vertex_of_not_independent hi
-      obtain ⟨hx,hxs,hxw,hxc,hc,ho⟩ := hcap l.edge u l.edge_ne_cut hu hur
-      obtain ⟨z,hp,hz⟩ := adjacent_cut_leg_exit h l hu hur e hx (cut_long_side_sign _ hxs) hxw hc ho
+      obtain ⟨hx,hxs,hxd,hxw,hxc,hc,ho⟩ := hcap l.edge u l.edge_ne_cut hu hur
+      obtain ⟨z,hp,hz⟩ := adjacent_cut_leg_exit h l hu hur e hx (cut_long_side_sign _ hxs) hxd hxw hc ho
       refine ⟨z,.corner u hu hur hz (by rw [hz]; exact hxc),?_⟩
       intro j hj hij hij'
       have hm := (meeting_interior h hij hij').1

@@ -56,6 +56,7 @@ structure CutLegExit {r : Fin m} (l : DrawingLeg a b r)
   horizontal : (e.symm (outwardArc a c l.vertex l.edge parameter)).1 ∈ Ioo (-w) (1+w)
   vertical : let y := (e.symm (outwardArc a c l.vertex l.edge parameter)).2
              y = δ ∨ y = -δ
+  transverse : deriv (fun t => (e.symm (outwardArc a c l.vertex l.edge t)).2) parameter ≠ 0
   closedCut : ∀ t ∈ Icc 0 parameter,
     outwardArc a c l.vertex l.edge t ∈ e '' cutRectangleWithCaps w δ ↔ t = parameter
   openCut : ∀ t ∈ Icc 0 parameter,
