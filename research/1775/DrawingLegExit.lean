@@ -16,10 +16,12 @@ theorem independent_cut_leg_exit (l : DrawingLeg a b r)
     (hyw : (e.symm (c l.edge y)).1 ∈ Ioo 0 1)
     (hc : ∀ t ∈ Icc (0 : ℝ) 1, c l.edge t ∈ e '' cutRectangleWithCaps w δ ↔ t ∈ Icc x y)
     (ho : ∀ t ∈ Icc (0 : ℝ) 1, c l.edge t ∈ e '' cutRectangleInteriorWithCaps w δ ↔ t ∈ Ioo x y) :
-    ∃ z : CutLegExit l c w δ e, z.point = e.symm (c l.edge (if a l.edge = l.vertex then x else y)) := by
+    ∃ z : CutLegExit l c w δ e,
+      z.parameter = (if a l.edge = l.vertex then x else 1-y) ∧
+      z.point = e.symm (c l.edge (if a l.edge = l.vertex then x else y)) := by
   by_cases hv : a l.edge = l.vertex
   · have hval : ∀ t, outwardArc a c l.vertex l.edge t = c l.edge t := by simp [outwardArc,hv]
-    refine ⟨⟨x,hx,?_,?_,?_,?_⟩,?_⟩
+    refine ⟨⟨x,hx,?_,?_,?_,?_⟩,by rw [ite_eq_left hv],?_⟩
     · rw [hval]
       exact ⟨(neg_neg_of_pos hw).trans hxw.1, hxw.2.trans (by linarith)⟩
     · dsimp only
@@ -38,7 +40,7 @@ theorem independent_cut_leg_exit (l : DrawingLeg a b r)
   · have hval : ∀ t, outwardArc a c l.vertex l.edge t = c l.edge (1-t) := by simp [outwardArc,hv]
     have hmem (t : ℝ) (ht : t ∈ Icc 0 (1-y)) : 1 - t ∈ Icc (0 : ℝ) 1 :=
       ⟨by linarith [ht.2,hy.1],by linarith [ht.1]⟩
-    refine ⟨⟨1-y,⟨by linarith [hy.2],by linarith [hy.1]⟩,?_,?_,?_,?_⟩,?_⟩
+    refine ⟨⟨1-y,⟨by linarith [hy.2],by linarith [hy.1]⟩,?_,?_,?_,?_⟩,by rw [ite_eq_right hv],?_⟩
     · rw [hval,sub_sub_cancel]
       exact ⟨(neg_neg_of_pos hw).trans hyw.1, hyw.2.trans (by linarith)⟩
     · dsimp only
@@ -67,7 +69,8 @@ theorem adjacent_cut_leg_exit (h : drawing30 p a b c) (l : DrawingLeg a b r)
     (hxw : (e.symm (outwardArc a c u l.edge x)).1 ∈ Ioo (-w) (1+w))
     (hc : ∀ t ∈ Icc (0 : ℝ) 1, outwardArc a c u l.edge t ∈ e '' cutRectangleWithCaps w δ ↔ t ∈ Icc 0 x)
     (ho : ∀ t ∈ Icc (0 : ℝ) 1, outwardArc a c u l.edge t ∈ e '' cutRectangleInteriorWithCaps w δ ↔ t ∈ Ico 0 x) :
-    ∃ z : CutLegExit l c w δ e, z.point = e.symm (outwardArc a c u l.edge x) := by
+    ∃ z : CutLegExit l c w δ e,
+      z.parameter = 1-x ∧ z.point = e.symm (outwardArc a c u l.edge x) := by
   have hne : l.vertex ≠ u := by
     intro he
     rcases hur with hh | hh
@@ -76,7 +79,7 @@ theorem adjacent_cut_leg_exit (h : drawing30 p a b c) (l : DrawingLeg a b r)
   have hval := outwardArc_otherEnd h l.incidence hu hne
   have hmem (t : ℝ) (ht : t ∈ Icc 0 (1-x)) : 1 - t ∈ Icc (0 : ℝ) 1 :=
     ⟨by linarith [ht.2,hx.1],by linarith [ht.1]⟩
-  refine ⟨⟨1-x,⟨by linarith [hx.2],by linarith [hx.1]⟩,?_,?_,?_,?_⟩,?_⟩
+  refine ⟨⟨1-x,⟨by linarith [hx.2],by linarith [hx.1]⟩,?_,?_,?_,?_⟩,rfl,?_⟩
   · rwa [hval,sub_sub_cancel]
   · dsimp only
     rwa [hval,sub_sub_cancel]

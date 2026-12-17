@@ -10,11 +10,14 @@ variable {n m : ℕ} {p : Fin n → P30} {a b : Fin m → Fin n} {c : Fin m → 
 
 /-- On either end of one cut, actual boundary order agrees with the
 reverse rank in the author's counterclockwise list. -/
-theorem drawing_cut_corner_boundary_iff (h : drawing30 p a b c) (r : Fin m) (τ : ℝ) (hτ : 0 < τ) :
+theorem drawing_cut_corner_boundary_iff (h : drawing30 p a b c) (r : Fin m)
+    (τ : ℝ) (hτ : 0 < τ) {O : Set Plane} (hO : IsOpen O)
+    (hgO : c r '' Icc 0 1 ⊆ O) :
     ∃ (w δ : ℝ) (e : OpenPartialHomeomorph Plane Plane) (exit : Fin m → Fin n → ℝ),
       0 < w ∧ 0 < δ ∧ (e : Plane → Plane) = normalCoordinates (c r) ∧
       cutRectangleWithCaps w δ ⊆ e.source ∧
       c r '' Icc 0 1 ⊆ e '' cutRectangleInteriorWithCaps w δ ∧
+      e '' cutRectangleWithCaps w δ ⊆ O ∧
       (∀ i, i ≠ r → independent a b i r →
         ∃ x ∈ Ioo 0 (meeting h i r).1, ∃ y ∈ Ioo (meeting h i r).1 1,
           (e.symm (c i x)).2 = (if crossingSign h i r = 1 then δ else -δ) ∧
@@ -41,8 +44,8 @@ theorem drawing_cut_corner_boundary_iff (h : drawing30 p a b c) (r : Fin m) (τ 
         let z := e.symm (outwardArc a c v i (exit i v))
         let u := e.symm (outwardArc a c v j (exit j v))
         cornerExitBefore (decide (a r = v)) z u ↔ L.idxOf j.val < L.idxOf i.val := by
-  obtain ⟨w,δ,e,exit,hw,hδ,he,hQ,hcover,hcross,hcap,horder⟩ := drawing_cut_corner_exit_order h r τ hτ
-  refine ⟨w,δ,e,exit,hw,hδ,he,hQ,hcover,hcross,hcap,?_⟩
+  obtain ⟨w,δ,e,exit,hw,hδ,he,hQ,hcover,hO',hcross,hcap,horder⟩ := drawing_cut_corner_exit_order h r τ hτ hO hgO
+  refine ⟨w,δ,e,exit,hw,hδ,he,hQ,hcover,hO',hcross,hcap,?_⟩
   intro i j v hij hir hjr hi hj hr
   dsimp only
   let L := (drawingInstance a b (drawingRotations h)).ccwFrom v.val r.val

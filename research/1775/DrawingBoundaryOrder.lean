@@ -1,4 +1,6 @@
 import CutLegSide
+import CutAvoidCrossings
+import ExteriorMeetsLeg
 
 open Set SmoothCrossings Thrackle
 
@@ -43,22 +45,36 @@ theorem drawing_cut_boundary_precedes (h : drawing30 p a b c)
       (e : Plane → Plane) = normalCoordinates (c r) ∧
       cutRectangleWithCaps w δ ⊆ e.source ∧
       c r '' Icc 0 1 ⊆ e '' cutRectangleInteriorWithCaps w δ ∧
+      (∀ v, v ≠ a r → v ≠ b r → p v ∉ e '' cutRectangleWithCaps w δ) ∧
+      (∀ i j, i ≠ r → j ≠ r → i ≠ j → independent a b i j →
+        c i (meeting h i j).1 ∉ e '' cutRectangleWithCaps w δ) ∧
       ∃ exits : ∀ l : DrawingLeg a b r, CutLegExit l c w δ e,
+        (∀ (l : DrawingLeg a b r) (j : Fin m), j ≠ r → l.edge ≠ j → independent a b l.edge j → (
+          meetsLeg (tangentialDrawingPattern h hgp) r.val l.edge.val l.vertex.val j.val = true ↔
+            outwardParameter a l.vertex l.edge (meeting h l.edge j).1 ∈ Ioo 0 (exits l).parameter)) ∧
         ∀ l k : DrawingLeg a b r,
           precedes (tangentialDrawingPattern h hgp) r.val l.edge.val l.vertex.val k.edge.val k.vertex.val = true ↔
             cutBoundaryDistance w δ s (exits l).point < cutBoundaryDistance w δ s (exits k).point := by
   classical
+  obtain ⟨O,hO,hgO,hvO,hmeetO⟩ := cut_avoids_other_crossings_and_vertices h hgp r
   obtain ⟨τ,hτ,hhalf,hsep,hmid⟩ := crossing_position_tolerance h r
-  obtain ⟨w,δ,e,exit,hw,hδ,he,hQ,hcover,hcross,hcap,hcorner⟩ :=
-    drawing_cut_corner_boundary_iff h r τ hτ
+  obtain ⟨w,δ,e,exit,hw,hδ,he,hQ,hcover,hO',hcross,hcap,hcorner⟩ :=
+    drawing_cut_corner_boundary_iff h r τ hτ hO hgO
+  have hoff (i j : Fin m) (hi : i ≠ r) (hj : j ≠ r) (hij : i ≠ j)
+      (hind : independent a b i j) : c i (meeting h i j).1 ∉ e '' cutRectangleWithCaps w δ :=
+    fun hmem => hmeetO i j hi hj hij hind (hO' hmem)
+  let Meets (l : DrawingLeg a b r) (z : CutLegExit l c w δ e) :=
+    ∀ j : Fin m, j ≠ r → l.edge ≠ j → independent a b l.edge j → (
+      meetsLeg (tangentialDrawingPattern h hgp) r.val l.edge.val l.vertex.val j.val = true ↔
+        outwardParameter a l.vertex l.edge (meeting h l.edge j).1 ∈ Ioo 0 z.parameter)
   have hexit (l : DrawingLeg a b r) :
-      ∃ z : CutLegExit l c w δ e, LegExitLocation h l δ τ exit e z.point := by
+      ∃ z : CutLegExit l c w δ e, LegExitLocation h l δ τ exit e z.point ∧ Meets l z := by
     by_cases hi : independent a b l.edge r
     · obtain ⟨x,hx,y,hy,hxs,hys,hxw,hyw,hxc,hyc,hc,ho⟩ := hcross l.edge l.edge_ne_cut hi
-      obtain ⟨z,hz⟩ := independent_cut_leg_exit l hw e (crossingSign h l.edge r)
+      obtain ⟨z,hp,hz⟩ := independent_cut_leg_exit l hw e (crossingSign h l.edge r)
         ⟨hx.1,hx.2.trans (hy.1.trans hy.2)⟩ ⟨hx.1.trans (hx.2.trans hy.1),hy.2⟩ (hx.2.trans hy.1)
         hxs hys hxw hyw hc ho
-      refine ⟨z, .crossing hi ?_ ?_⟩
+      refine ⟨z, .crossing hi ?_ ?_,?_⟩
       · rw [hz]
         split <;> assumption
       · rw [hz]
@@ -79,12 +95,36 @@ theorem drawing_cut_boundary_precedes (h : drawing30 p a b c)
           · have hn : (l.vertex = a l.edge) = (crossingSign h l.edge r = 1) :=
               propext ⟨fun h => (hv h).elim, fun h => (hs h).elim⟩
             simpa only [ite_eq_left hn, ite_eq_right hs] using hys
+      · intro j hj hij hij'
+        have hm := (meeting_interior h hij hij').1
+        have hmiss := hoff l.edge j l.edge_ne_cut hj hij hij'
+        have hpar : (meeting h l.edge j).1 ∉ Icc x y :=
+          fun ht => hmiss ((hc _ (Ioo_subset_Icc_self hm)).mpr ht)
+        rw [hp, exterior_crossing_parameter_independent h hgp hi l.vertex hx hy hpar]
+        exact ⟨fun hlt => ⟨(outwardParameter_interior l.vertex l.edge hm).1,hlt⟩, fun ht => ht.2⟩
     · obtain ⟨u,hu,hur⟩ := shared_vertex_of_not_independent hi
       obtain ⟨hx,hxs,hxw,hxc,hc,ho⟩ := hcap l.edge u l.edge_ne_cut hu hur
-      obtain ⟨z,hz⟩ := adjacent_cut_leg_exit h l hu hur e hx (cut_long_side_sign _ hxs) hxw hc ho
-      exact ⟨z,.corner u hu hur hz (by rw [hz]; exact hxc)⟩
-  choose exits hloc using hexit
-  refine ⟨w,δ,τ,e,hw,hδ,⟨by linarith,by linarith⟩,he,hQ,hcover,exits,?_⟩
+      obtain ⟨z,hp,hz⟩ := adjacent_cut_leg_exit h l hu hur e hx (cut_long_side_sign _ hxs) hxw hc ho
+      refine ⟨z,.corner u hu hur hz (by rw [hz]; exact hxc),?_⟩
+      intro j hj hij hij'
+      have hm := (meeting_interior h hij hij').1
+      have hpar := Ioo_subset_Icc_self hm
+      have hmiss := hoff l.edge j l.edge_ne_cut hj hij hij'
+      have hne : u ≠ l.vertex := by
+        intro he
+        rcases hur with ht | ht
+        · exact l.awayTail (he.symm.trans ht.symm)
+        · exact l.awayHead (he.symm.trans ht.symm)
+      have hparam : outwardParameter a u l.edge (meeting h l.edge j).1 ∉ Icc 0 (exit l.edge u) := by
+        intro ht
+        have hhere := (hc _ (outwardParameter_maps u l.edge hpar)).mpr ht
+        rw [outwardArc_eq_parameter, outwardParameter_involutive] at hhere
+        exact hmiss hhere
+      rw [hp, exterior_crossing_parameter_adjacent h hgp hu hur l.incidence hne hparam hpar]
+      exact ⟨fun hlt => ⟨(outwardParameter_interior l.vertex l.edge hm).1,hlt⟩, fun ht => ht.2⟩
+  choose exits hloc hmeets using hexit
+  refine ⟨w,δ,τ,e,hw,hδ,⟨by linarith,by linarith⟩,he,hQ,hcover,
+    (fun v hv hv' hmem => hvO v hv hv' (hO' hmem)),hoff,exits,hmeets,?_⟩
   intro l k
   let P := tangentialDrawingPattern h hgp
   let z := (exits l).point

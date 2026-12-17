@@ -11,11 +11,14 @@ variable {n m : ℕ} {p : Fin n → P30} {a b : Fin m → Fin n} {c : Fin m → 
 /-- On a common cut, the clockwise order of the exits at either corner
 agrees with the author’s rotated vertex list. The order follows the long
 sides and the turn around the endpoint of the rectangle. -/
-theorem drawing_cut_corner_exit_order (h : drawing30 p a b c) (r : Fin m) (τ : ℝ) (hτ : 0 < τ) :
+theorem drawing_cut_corner_exit_order (h : drawing30 p a b c) (r : Fin m)
+    (τ : ℝ) (hτ : 0 < τ) {O : Set Plane} (hO : IsOpen O)
+    (hgO : c r '' Icc 0 1 ⊆ O) :
     ∃ (w δ : ℝ) (e : OpenPartialHomeomorph Plane Plane) (exit : Fin m → Fin n → ℝ),
       0 < w ∧ 0 < δ ∧ (e : Plane → Plane) = normalCoordinates (c r) ∧
       cutRectangleWithCaps w δ ⊆ e.source ∧
       c r '' Icc 0 1 ⊆ e '' cutRectangleInteriorWithCaps w δ ∧
+      e '' cutRectangleWithCaps w δ ⊆ O ∧
       (∀ i, i ≠ r → independent a b i r →
         ∃ x ∈ Ioo 0 (meeting h i r).1, ∃ y ∈ Ioo (meeting h i r).1 1,
           (e.symm (c i x)).2 = (if crossingSign h i r = 1 then δ else -δ) ∧
@@ -62,8 +65,8 @@ theorem drawing_cut_corner_exit_order (h : drawing30 p a b c) (r : Fin m) (τ : 
     unfold V
     rw [dite_eq_left hv]
     exact hW e hv i v
-  obtain ⟨w,δ,e,hw,hδ,he,hcentre,hQ,_,_,hcover,hcross,hcap⟩ :=
-    drawing_cut_neighborhood h r τ hτ V hV
+  obtain ⟨w,δ,e,hw,hδ,he,hcentre,hQ,_,_,hcover,hO',hcross,hcap⟩ :=
+    drawing_cut_neighborhood h r τ hτ hO hgO V hV
   have hv : Valid e := ⟨he,hcentre⟩
   let A := {j : Fin m × Fin n // j.1 ≠ r ∧ incident a b j.2 j.1 ∧ incident a b j.2 r}
   have hA (j : A) := hcap j.1.1 j.1.2 j.2.1 j.2.2.1 j.2.2.2
@@ -73,7 +76,7 @@ theorem drawing_cut_corner_exit_order (h : drawing30 p a b c) (r : Fin m) (τ : 
   have hxExit (j : A) : exit j.1.1 j.1.2 = x j := by
     dsimp [exit]
     rw [dite_eq_left j.2]
-  refine ⟨w,δ,e,exit,hw,hδ,he,hQ,hcover,hcross,?_,?_⟩
+  refine ⟨w,δ,e,exit,hw,hδ,he,hQ,hcover,hO',hcross,?_,?_⟩
   · intro i v hi hvi hvr
     let j : A := ⟨(i,v),hi,hvi,hvr⟩
     dsimp only

@@ -74,7 +74,8 @@ theorem meeting_of_shared_vertex (h : drawing30 p a b c) {i r : Fin m} (hir : i 
 /-- A single cut neighborhood gives the exact parameter interval on every
 edge, including edges adjacent to the two ends of the cut. -/
 theorem drawing_cut_neighborhood (h : drawing30 p a b c) (r : Fin m)
-    (τ : ℝ) (hτ : 0 < τ)
+    (τ : ℝ) (hτ : 0 < τ) {O : Set Plane} (hO : IsOpen O)
+    (hgO : c r '' Icc 0 1 ⊆ O)
     (V : OpenPartialHomeomorph Plane Plane → Fin m → Fin n → Set ℝ)
     (hV : ∀ (e : OpenPartialHomeomorph Plane Plane),
       (e : Plane → Plane) = normalCoordinates (c r) →
@@ -87,6 +88,7 @@ theorem drawing_cut_neighborhood (h : drawing30 p a b c) (r : Fin m)
       IsCompact (e '' cutRectangleWithCaps w δ) ∧
       IsOpen (e '' cutRectangleInteriorWithCaps w δ) ∧
       c r '' Icc 0 1 ⊆ e '' cutRectangleInteriorWithCaps w δ ∧
+      e '' cutRectangleWithCaps w δ ⊆ O ∧
       (∀ i, i ≠ r → independent a b i r →
         ∃ x ∈ Ioo 0 (meeting h i r).1, ∃ y ∈ Ioo (meeting h i r).1 1,
           (e.symm (c i x)).2 = (if crossingSign h i r = 1 then δ else -δ) ∧
@@ -150,7 +152,8 @@ theorem drawing_cut_neighborhood (h : drawing30 p a b c) (r : Fin m)
         exact mem_univ _
   obtain ⟨κ,hκ,hnear⟩ := cut_edge_neighborhood_localizes_meetings h r U hU hmeet
   obtain ⟨η,hη,hbox⟩ := normal_chart_cut_neighborhood g e heq hsource
-    (O := thickening κ (g '' Icc 0 1)) isOpen_thickening (self_subset_thickening hκ _)
+    (O := thickening κ (g '' Icc 0 1) ∩ O) (isOpen_thickening.inter hO)
+    (subset_inter (self_subset_thickening hκ _) hgO)
   let C := 1 + ∑ j : A, M j
   have hC : 0 < C := by
     have hsum : 0 ≤ ∑ j : A, M j := Finset.sum_nonneg fun _ _ => (hM _).le
@@ -179,7 +182,7 @@ theorem drawing_cut_neighborhood (h : drawing30 p a b c) (r : Fin m)
   obtain ⟨hQ,hcompact,hopen,hcovers,hN⟩ := hbox w ⟨hw,hwSmall.trans_le (min_le_left ..)⟩ δ hδη
   have hI : cutRectangleInteriorWithCaps w δ ⊆ cutRectangleWithCaps w δ :=
     fun _ hz => ⟨Ioo_subset_Icc_self hz.1,Ioo_subset_Icc_self hz.2⟩
-  refine ⟨w,δ,e,hw,hδη.1,heq,hsource,hQ,hcompact,hopen,hcovers,?_,?_⟩
+  refine ⟨w,δ,e,hw,hδη.1,heq,hsource,hQ,hcompact,hopen,hcovers,hN.trans inter_subset_right,?_,?_⟩
   · intro i hi hir
     let j : J := ⟨i,hi,hir⟩
     obtain ⟨x,hx,y,hy,hx',hy',hc,ho⟩ := hstrip j δ (hδJ j) w hw
@@ -188,7 +191,7 @@ theorem drawing_cut_neighborhood (h : drawing30 p a b c) (r : Fin m)
     have near (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1)
         (hm : c i t ∈ e '' cutRectangleWithCaps w δ) : t ∈ Icc (l j) (u j) := by
       have hj : i ≠ r ∧ independent a b i r := ⟨hi,hir⟩
-      have ht' := hnear i hi t ht (hN hm)
+      have ht' := hnear i hi t ht ((hN hm).1)
       unfold U at ht'
       rw [dite_eq_left hj] at ht'
       exact Ioo_subset_Icc_self ht'
@@ -233,7 +236,7 @@ theorem drawing_cut_neighborhood (h : drawing30 p a b c) (r : Fin m)
       let t' := outwardParameter a v i t
       have ht' : t' ∈ Icc (0 : ℝ) 1 := outwardParameter_maps v i ht
       have heq' : f t = c i t' := outwardArc_eq_parameter v i t
-      have hm' := hnear i hi t' ht' (hN (heq' ▸ hm))
+      have hm' := hnear i hi t' ht' ((hN (heq' ▸ hm)).1)
       unfold U at hm'
       rw [dite_eq_right hnot] at hm'
       have hparam := mem_iInter.mp hm' j
