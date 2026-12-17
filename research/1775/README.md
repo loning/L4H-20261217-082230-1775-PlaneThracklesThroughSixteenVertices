@@ -1,23 +1,50 @@
 # General position and condition (T) for smooth plane thrackles
 
-This research note verifies the missing geometric step behind the frozen 16-vertex thrackle target. Starting from the exact drawing30 definition, Lean proves an equivalent drawing with no interior triple point. A smooth cutoff translation of one edge preserves endpoints, regularity, injectivity, all unique transverse pair crossings, and vertex avoidance. A finite induction separates all interior triple intersections. The final theorem is ThrackleGeometry.exists_drawing_pattern_satisfying_T.
+The frozen `drawing30` definition permits interior triple points. Lean proves that any such drawing has a drawing of the same graph, with the same vertex positions, that has no interior triple point. The new drawing yields a crossing pattern that satisfies condition (T) as defined in Ivan Filković's Lean SAT encoding. The final theorem is [`ThrackleGeometry.exists_drawing_pattern_satisfying_T`](DrawingExistsT.lean). [Frozen target](../../lean/targets/proposition/Target.lean) · [Filković §2](https://arxiv.org/html/2612.01414v1#S2)
 
-The proof then extracts the paper's abstract pattern. It defines crossing signs from ordered tangent determinants, crossing orders from the first edge parameter, and vertex rotations from outgoing tangent angles. The tangent angle is injective at each vertex because incident tangents are pairwise nonparallel. The triangle formed by two adjacent edges and a third independent edge is an embedded circle. The pinned Schoenflies development proves that its image is a Jordan curve and separates the plane. Compact local charts show each transverse crossing switches the inside colour. A finite parity lemma turns the number of crossed sides into the F2 equation in condition (T). The exact Pattern, T, sideCounts and Colouring definitions come from the author's pinned MIT-licensed source at commit 05a43d29cde026618777db3d4e4316204ccca237.
+A smooth cutoff translation preserves the endpoints, regularity, injectivity and unique transverse pair crossings of a moved edge. A finite induction then removes all interior triple points. The proof reads crossing orders from the parameters and vertex rotations from the outgoing tangent angles. It assembles each triangle from three subarcs and applies the Jordan curve theorem to its image. A transverse crossing switches the inside colour, and the parity of the crossed sides gives the equation in (T). [General position](NoTripleThrackle.lean) · [Condition (T)](DrawingConditionT.lean)
 
-The remaining bridge is condition (K). It requires a second formalization of the sphere cut along one edge, the cyclic order of leg endpoints, and the two-leg chord intersection parity. The original target remains unproved until this K bridge and the finite certificate coverage are connected.
+Condition (K) still needs a geometric proof for the cut along one edge, including the cyclic order of leg endpoints and the signed intersection count. The 16-vertex target also requires connecting the finite graph coverage and the certificate results to the frozen drawing. [Certificate interface](https://github.com/trivial-si/ctc/blob/80fed7267f0df626ac98b610164c63117e195310/lean/formula/ThrackleFormula/Theorem.lean#L70-L82)
 
-## Reproduction
+## Replay
 
-Use the target lock's Lean 4.35.0 and Mathlib revision. Set LEAN_PATH to include the topic's compiled dependency objects and the pinned Schoenflies source objects. Each module below passed with trust zero and reports only propext, Classical.choice and Quot.sound.
+Use Lean 4.35.0 and set `LEAN_PATH` to include the topic's compiled dependencies. For `ctc_src` use the root of Filković's repository at commit `80fed7267f0df626ac98b610164c63117e195310`. For `schoenflies_src` use the root of Álvaro Begué's repository at commit `05a43d29cde026618777db3d4e4316204ccca237`. The script copies both source sets to its own build directory. It adapts one proof in Begué's `Subarc.lean` for the topic's newer Mathlib. [Topic lock](../../lean/environment/lake-manifest.json) · [Filković source](https://github.com/trivial-si/ctc/tree/80fed7267f0df626ac98b610164c63117e195310/lean/formula/ThrackleFormula) · [Begué source](https://github.com/alonamaloh/schoenflies-lean/tree/05a43d29cde026618777db3d4e4316204ccca237)
+
+Run from the topic checkout. The final theorem reports `propext`, `Classical.choice` and `Quot.sound`.
 
 ~~~sh
 set -eu
 check_dir="$(mktemp -d "${TMPDIR:-/tmp}/lean4human-1775-t.XXXXXX")"
-export LEAN_PATH="$check_dir${LEAN_PATH:+:$LEAN_PATH}"
-lean -j 1 -t 0 --trust=0 -o "$check_dir/Target1775.olean" lean/targets/proposition/Target.lean
-for module in ThrackleGeometry PatternData DrawingPattern VertexAngles VertexRotation TriangleLoop ThrackleTriangle TriangleUnitLoop TriangleJordan TriangleSeparation JordanLocalRegions CrossingAxisChart CrossingSwitch CrossingSide TriangleColourParity TriangleSides TriangleSideParity TriangleCorners TriangleClear TriangleParity DrawingColouring DrawingSideCounts DrawingConditionT DrawingExistsT; do
-  lean -j 1 -t 0 --trust=0 -o "$check_dir/$module.olean" "research/1775/$module.lean"
+mkdir -p "$check_dir/ctc/ThrackleFormula" "$check_dir/jordan" "$check_dir/proof"
+for module in Expr IntExpr Graphs Conditions Spec Edges; do
+  file="ThrackleFormula/$module.lean"
+  install -m 644 "$ctc_src/lean/formula/$file" "$check_dir/ctc/$file"
+done
+while IFS= read -r module; do
+  mkdir -p "$check_dir/jordan/${module%/*}"
+  install -m 644 "$schoenflies_src/$module.lean" "$check_dir/jordan/$module.lean"
+done <research/1775/jordan-modules.txt
+git -C "$check_dir/jordan" apply --unidiff-zero "$PWD/research/1775/schoenflies-compat.patch"
+export LEAN_PATH="$check_dir/proof:$check_dir/ctc:$check_dir/jordan${LEAN_PATH:+:$LEAN_PATH}"
+for module in Expr IntExpr Graphs Conditions Spec Edges; do
+  (cd "$check_dir/ctc" && lean -j 1 -t 0 --trust=0 -o "ThrackleFormula/$module.olean" "ThrackleFormula/$module.lean")
+done
+while IFS= read -r module; do
+  (cd "$check_dir/jordan" && lean -j 1 -t 0 --trust=0 -o "$module.olean" "$module.lean")
+done <research/1775/jordan-modules.txt
+lean -j 1 -t 0 --trust=0 -o "$check_dir/proof/Target1775.olean" lean/targets/proposition/Target.lean
+for module in SmoothCrossings LocalPerturbation AvoidFinitePoints PerturbFiniteCrossings \
+    SmoothCutoff FixedCrossing RegularArc RegularCutoffTranslation \
+    TransverseBox AvoidVertices MoveArcCrossings MoveThrackleEdge \
+    NoTripleThrackle ThrackleGeometry PatternData DrawingPattern \
+    VertexAngles VertexRotation TriangleLoop ThrackleTriangle \
+    TriangleUnitLoop TriangleJordan TriangleSeparation JordanLocalRegions \
+    CrossingAxisChart CrossingSwitch CrossingSide TriangleColourParity \
+    TriangleSides TriangleSideParity TriangleCorners TriangleClear \
+    TriangleParity DrawingColouring DrawingSideCounts DrawingConditionT \
+    DrawingExistsT; do
+  lean -j 1 -t 0 --trust=0 -o "$check_dir/proof/$module.olean" "research/1775/$module.lean"
 done
 ~~~
 
-The repository source and this note are available under CC BY 4.0. The frozen target and upstream sources retain their original licenses.
+The original research text and Lean contributions in this directory are available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The frozen target and the two upstream projects retain their original licenses.

@@ -1,0 +1,6 @@
+--- a/Schoenflies/Subarc.lean
++++ b/Schoenflies/Subarc.lean
+@@ -81 +81,2 @@
+-  simpa [reparam, smul_eq_mul] using h
++  change (fun θ : ℝ => a + θ * (b - a)) '' Icc (0 : ℝ) 1 = uIcc a b
++  simpa only [smul_eq_mul] using h
