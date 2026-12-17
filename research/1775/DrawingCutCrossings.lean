@@ -9,11 +9,12 @@ namespace ThrackleGeometry
 theorem cut_crossing_data
     {n m : ℕ} {p : Fin n → P30} {a b : Fin m → Fin n} {c : Fin m → ℝ → P30}
     (h : drawing30 p a b c) (r i : Fin m) (hi : i ≠ r) (hir : independent a b i r)
-    (e : OpenPartialHomeomorph Plane Plane)
+    (τ : ℝ) (hτ : 0 < τ) (e : OpenPartialHomeomorph Plane Plane)
     (hsource : ∀ s ∈ Icc (0 : ℝ) 1, (s,0) ∈ e.source)
     (heq : (e : Plane → Plane) = normalCoordinates (c r)) :
     ∃ l u : ℝ, l ∈ Ioo 0 (meeting h i r).1 ∧ u ∈ Ioo (meeting h i r).1 1 ∧
-      (∀ t ∈ Icc l u, c i t ∈ e.target ∧ (e.symm (c i t)).1 ∈ Ioo 0 1) ∧
+      (∀ t ∈ Icc l u, c i t ∈ e.target ∧ (e.symm (c i t)).1 ∈ Ioo 0 1 ∧
+        |(e.symm (c i t)).1 - (meeting h i r).2| < τ) ∧
       ∃ ε > 0, ∀ δ ∈ Ioo (0 : ℝ) ε, ∀ w > 0,
         ∃ x ∈ Ioo l (meeting h i r).1, ∃ y ∈ Ioo (meeting h i r).1 u,
           (e.symm (c i x)).2 = (if crossingSign h i r = 1 then δ else -δ) ∧
@@ -32,7 +33,7 @@ theorem cut_crossing_data
   have hg : ContDiff ℝ 2 (c r) := (h.2.2.2.1 r).2.2.1.of_le (by simp)
   have hf : ContDiff ℝ 1 (c i) := (h.2.2.2.1 i).2.2.1.of_le (by simp)
   obtain ⟨l,u,hl,hu,hlocal,ε,hε,hstrip⟩ :=
-    crossing_cut_strip_with_caps (c r) (c i) hg hf s t hs ht hrreg hmeet hdet e (hsource _ hs') heq
+    crossing_cut_strip_with_caps (c r) (c i) hg hf s t τ hτ hs ht hrreg hmeet hdet e (hsource _ hs') heq
   refine ⟨l,u,hl,hu,hlocal,ε,hε,?_⟩
   intro δ hδ w hw
   obtain ⟨x,hx,y,hy,hx',hy',hc,ho⟩ := hstrip δ hδ w hw
@@ -98,7 +99,7 @@ theorem drawing_cut_crossings
   obtain ⟨e,heq,hsource,η,hη,hbox⟩ :=
     normal_cut_rectangle g hg hgI hgR (O := univ) isOpen_univ (subset_univ _)
   let J := {i : Fin m // i ≠ r ∧ independent a b i r}
-  have hdata (i : J) := cut_crossing_data h r i.1 i.2.1 i.2.2 e hsource heq
+  have hdata (i : J) := cut_crossing_data h r i.1 i.2.1 i.2.2 1 zero_lt_one e hsource heq
   choose l u hl hu hloc ε hε hstrip using hdata
   let U (i : Fin m) : Set ℝ :=
     if hi : i ≠ r ∧ independent a b i r then Ioo (l ⟨i,hi⟩) (u ⟨i,hi⟩) else univ
@@ -150,7 +151,7 @@ theorem drawing_cut_crossings
     rw [dite_eq_left hindex] at hloc'
     exact Ioo_subset_Icc_self hloc'
   refine ⟨x,⟨(hl j).1.trans hx.1,hx.2⟩,y,⟨hy.1,hy.2.trans (hu j).2⟩,
-      hx',hy',(hloc j x hxB).2,(hloc j y hyB).2,?_,?_⟩
+      hx',hy',(hloc j x hxB).2.1,(hloc j y hyB).2.1,?_,?_⟩
   · intro t ht
     constructor
     · intro hm

@@ -47,7 +47,7 @@ theorem capped_strip_parameters_from_zero {x y : ℝ → ℝ} {b M : ℝ}
     (s : ℝ) (hs : s ∈ Icc 0 1)
     (hzero : y 0 = 0) (hx : ∀ u ∈ Icc 0 b, |x u - s| ≤ M * |y u|) :
     ∃ ε > 0, ∀ δ ∈ Ioo (0 : ℝ) ε, ∀ C > M,
-      ∃ v ∈ Ioo 0 b, y v = δ ∧ x v ∈ Ioo (-C * δ) (1 + C * δ) ∧
+      ∃ v ∈ Ioo 0 b, y v = δ ∧ x v ∈ Ioo (-C * δ) (1 + C * δ) ∧ |x v - s| < C * δ ∧
         (∀ u ∈ Icc 0 b,
           (x u, y u) ∈ Icc (-C * δ) (1+C*δ) ×ˢ Icc (-δ) δ ↔ u ∈ Icc 0 v) ∧
         (∀ u ∈ Icc 0 b,
@@ -57,25 +57,26 @@ theorem capped_strip_parameters_from_zero {x y : ℝ → ℝ} {b M : ℝ}
   intro δ hδ C hC
   obtain ⟨v,hv,hvδ,hclosed,hopen⟩ := hsmall δ hδ
   have inside (u : ℝ) (hu : u ∈ Icc 0 b) (hy : y u ∈ Icc (-δ) δ) :
-      x u ∈ Ioo (-C * δ) (1 + C * δ) := by
+      x u ∈ Ioo (-C * δ) (1 + C * δ) ∧ |x u - s| < C * δ := by
     have hscaled : |x u - s| < C * δ := calc
       |x u - s| ≤ M * |y u| := hx u hu
       _ ≤ M * δ := mul_le_mul_of_nonneg_left (abs_le.mpr hy) hM.le
       _ < C * δ := mul_lt_mul_of_pos_right hC hδ.1
-    exact ⟨by linarith [hs.1,(abs_lt.mp hscaled).1],by linarith [hs.2,(abs_lt.mp hscaled).2]⟩
+    exact ⟨⟨by linarith [hs.1,(abs_lt.mp hscaled).1],
+      by linarith [hs.2,(abs_lt.mp hscaled).2]⟩,hscaled⟩
   have hvb := Ioo_subset_Icc_self hv
   have hvV : y v ∈ Icc (-δ) δ := by
     rw [hvδ]
     exact ⟨by linarith [hδ.1],le_rfl⟩
-  refine ⟨v,hv,hvδ,inside v hvb hvV,?_,?_⟩
+  refine ⟨v,hv,hvδ,(inside v hvb hvV).1,(inside v hvb hvV).2,?_,?_⟩
   · intro u hu
     exact ⟨fun h => (hclosed u hu).mp h.2,fun h =>
       let hy := (hclosed u hu).mpr h
-      ⟨Ioo_subset_Icc_self (inside u hu hy),hy⟩⟩
+      ⟨Ioo_subset_Icc_self (inside u hu hy).1,hy⟩⟩
   · intro u hu
     exact ⟨fun h => (hopen u hu).mp h.2,fun h =>
       let hy := (hopen u hu).mpr h
-      ⟨inside u hu (Ioo_subset_Icc_self hy),hy⟩⟩
+      ⟨(inside u hu (Ioo_subset_Icc_self hy)).1,hy⟩⟩
 
 #print axioms capped_strip_parameters_from_zero
 
@@ -88,7 +89,7 @@ theorem cutEndpoint_cap_of_positive_normal
     (hdy : 0 < dy) (hx0 : x 0 = s) (hy0 : y 0 = 0) :
     ∃ b M : ℝ, 0 < b ∧ b < 1 ∧ 0 < M ∧ Icc 0 b ⊆ U ∧
       ∃ ε > 0, ∀ δ ∈ Ioo (0 : ℝ) ε, ∀ C > M,
-        ∃ v ∈ Ioo 0 b, y v = δ ∧ x v ∈ Ioo (-C * δ) (1 + C * δ) ∧
+        ∃ v ∈ Ioo 0 b, y v = δ ∧ x v ∈ Ioo (-C * δ) (1 + C * δ) ∧ |x v - s| < C * δ ∧
           (∀ u ∈ Icc 0 b,
             (x u, y u) ∈ Icc (-C * δ) (1+C*δ) ×ˢ Icc (-δ) δ ↔ u ∈ Icc 0 v) ∧
           (∀ u ∈ Icc 0 b,
@@ -132,7 +133,7 @@ theorem cutEndpoint_cap_of_normal_ne_zero
     ∃ b M : ℝ, 0 < b ∧ b < 1 ∧ 0 < M ∧ Icc 0 b ⊆ U ∧
       ∃ ε > 0, ∀ δ ∈ Ioo (0 : ℝ) ε, ∀ C > M,
         ∃ v ∈ Ioo 0 b, y v = (if 0 < dy then δ else -δ) ∧
-          x v ∈ Ioo (-C * δ) (1 + C * δ) ∧
+          x v ∈ Ioo (-C * δ) (1 + C * δ) ∧ |x v - s| < C * δ ∧
           (∀ u ∈ Icc 0 b,
             (x u, y u) ∈ Icc (-C * δ) (1+C*δ) ×ˢ Icc (-δ) δ ↔ u ∈ Icc 0 v) ∧
           (∀ u ∈ Icc 0 b,
@@ -142,13 +143,13 @@ theorem cutEndpoint_cap_of_normal_ne_zero
       hs hx hy.neg hU h0U hUcont.neg (neg_pos.mpr hneg) hx0 (by simp [hy0])
     refine ⟨b,M,hb,hb1,hM,hsub,ε,hε,?_⟩
     intro δ hδ C hCM
-    obtain ⟨v,hv,hvδ,hvx,hclosed,hopen⟩ := h δ hδ C hCM
+    obtain ⟨v,hv,hvδ,hvx,hvclose,hclosed,hopen⟩ := h δ hδ C hCM
     have hreflect (u : ℝ) :
         (y u ∈ Icc (-δ) δ ↔ -y u ∈ Icc (-δ) δ) ∧
         (y u ∈ Ioo (-δ) δ ↔ -y u ∈ Ioo (-δ) δ) := by
       simp only [mem_Icc,mem_Ioo]
       constructor <;> constructor <;> intro hv <;> constructor <;> linarith [hv.1,hv.2]
-    refine ⟨v,hv,?_,hvx,?_,?_⟩
+    refine ⟨v,hv,?_,hvx,hvclose,?_,?_⟩
     · simpa [hneg.not_gt] using congrArg Neg.neg hvδ
     · intro u hu
       exact (and_congr Iff.rfl (hreflect u).1).trans (hclosed u hu)
@@ -202,6 +203,7 @@ theorem transverse_arc_cut_cap
         ∃ v ∈ Ioo 0 b,
           (e.symm (f v)).2 = (if 0 < crossingDet (deriv g s) (deriv f 0) then δ else -δ) ∧
           (e.symm (f v)).1 ∈ Ioo (-C * δ) (1 + C * δ) ∧
+          |(e.symm (f v)).1 - s| < C * δ ∧
           (∀ u ∈ Icc 0 b,
             e.symm (f u) ∈ Icc (-C * δ) (1+C*δ) ×ˢ Icc (-δ) δ ↔ u ∈ Icc 0 v) ∧
           (∀ u ∈ Icc 0 b,

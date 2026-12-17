@@ -10,12 +10,12 @@ namespace ThrackleGeometry
 every sufficiently thin strip in one local subarc and has one end on each side. -/
 theorem crossing_cut_strip_with_caps
     (g f : ℝ → Plane) (hg : ContDiff ℝ 2 g) (hf : ContDiff ℝ 1 f)
-    (s t : ℝ) (hs : s ∈ Ioo 0 1) (ht : t ∈ Ioo 0 1) (hreg : deriv g s ≠ 0)
+    (s t : ℝ) (τ : ℝ) (hτ : 0 < τ) (hs : s ∈ Ioo 0 1) (ht : t ∈ Ioo 0 1) (hreg : deriv g s ≠ 0)
     (hmeet : f t = g s) (htrans : crossingDet (deriv g s) (deriv f t) ≠ 0)
     (e : OpenPartialHomeomorph Plane Plane) (he : (s, 0) ∈ e.source)
     (heq : (e : Plane → Plane) = normalCoordinates g) :
     ∃ a b : ℝ, a ∈ Ioo 0 t ∧ b ∈ Ioo t 1 ∧
-      (∀ u ∈ Icc a b, f u ∈ e.target ∧ (e.symm (f u)).1 ∈ Ioo 0 1) ∧
+      (∀ u ∈ Icc a b, f u ∈ e.target ∧ (e.symm (f u)).1 ∈ Ioo 0 1 ∧ |(e.symm (f u)).1 - s| < τ) ∧
       ∃ ε > 0, ∀ δ ∈ Ioo (0 : ℝ) ε, ∀ w > 0,
         ∃ x ∈ Ioo a t, ∃ y ∈ Ioo t b,
           (e.symm (f x)).2 =
@@ -30,10 +30,14 @@ theorem crossing_cut_strip_with_caps
   have hzero : e.symm (f t) = (s, 0) := hz ▸ e.left_inv he
   have hc : ContinuousAt (fun u => e.symm (f u)) t :=
     (e.symm.continuousAt hft).comp hf.continuous.continuousAt
-  have hl : ∀ᶠ u in 𝓝 t, f u ∈ e.target ∧ (e.symm (f u)).1 ∈ Ioo 0 1 := by
+  have hl : ∀ᶠ u in 𝓝 t, f u ∈ e.target ∧ (e.symm (f u)).1 ∈ Ioo 0 1 ∧ |(e.symm (f u)).1 - s| < τ := by
     have ho : ∀ᶠ u in 𝓝 t, f u ∈ e.target := hf.continuous.continuousAt (e.open_target.mem_nhds hft)
     have hmem : (e.symm (f t)).1 ∈ Ioo (0 : ℝ) 1 := by rw [hzero]; exact hs
-    exact ho.and (hc.fst (isOpen_Ioo.mem_nhds hmem))
+    have heps : (e.symm (f t)).1 ∈ Metric.ball s τ := by rw [hzero]; exact Metric.mem_ball_self hτ
+    have hclose := hc.fst (Metric.isOpen_ball.mem_nhds heps)
+    filter_upwards [ho, hc.fst (isOpen_Ioo.mem_nhds hmem), hclose] with u hu hmid hdist
+    change (e.symm (f u)).1 ∈ Metric.ball s τ at hdist
+    exact ⟨hu,hmid,by simpa only [Metric.mem_ball,Real.dist_eq] using hdist⟩
   obtain ⟨κ,hκ,hκb⟩ := Metric.eventually_nhds_iff_ball.mp hl
   obtain ⟨η,hη,hmon⟩ := normalCoordinate_crossing_monotone g f hg s t hreg
     hf.contDiffAt hmeet e he heq htrans
@@ -59,7 +63,8 @@ theorem crossing_cut_strip_with_caps
   have habη : Icc a b ⊆ Ioo (t-η) (t+η) := by
     intro u hu
     exact ⟨by dsimp [a] at hu; linarith [hu.1],by dsimp [b] at hu; linarith [hu.2]⟩
-  have hlocal : ∀ u ∈ Icc a b, f u ∈ e.target ∧ (e.symm (f u)).1 ∈ Ioo 0 1 :=
+  have hlocal : ∀ u ∈ Icc a b, f u ∈ e.target ∧ (e.symm (f u)).1 ∈ Ioo 0 1 ∧
+      |(e.symm (f u)).1 - s| < τ :=
     fun u hu => hκb u (habκ hu)
   have hF : ContinuousOn F (Icc a b) :=
     (e.symm.continuousOn.comp hf.continuous.continuousOn (fun u hu => (hlocal u hu).1)).snd
@@ -68,7 +73,7 @@ theorem crossing_cut_strip_with_caps
   have hstrip (δ w : ℝ) (hw : 0 < w) (u : ℝ) (hu : u ∈ Icc a b) :
       (e.symm (f u) ∈ cutRectangleWithCaps w δ ↔ F u ∈ Icc (-δ) δ) ∧
       (e.symm (f u) ∈ cutRectangleInteriorWithCaps w δ ↔ F u ∈ Ioo (-δ) δ) := by
-    have hz' := (hlocal u hu).2
+    have hz' := (hlocal u hu).2.1
     have hq : (e.symm (f u)).1 ∈ Ioo (-w) (1 + w) :=
       ⟨by linarith [hz'.1],by linarith [hz'.2]⟩
     have hq' := Ioo_subset_Icc_self hq
@@ -115,8 +120,8 @@ theorem crossing_cut_strip
           (∀ u ∈ Icc a b, e.symm (f u) ∈ cutRectangle δ ↔ u ∈ Icc x y) ∧
           (∀ u ∈ Icc a b, e.symm (f u) ∈ cutRectangleInterior δ ↔ u ∈ Ioo x y) := by
   obtain ⟨a,b,ha,hb,hloc,ε,hε,h⟩ :=
-    crossing_cut_strip_with_caps g f hg hf s t hs ht hreg hmeet htrans e he heq
-  exact ⟨a,b,ha,hb,hloc,ε,hε,fun δ hδ => h δ hδ δ hδ.1⟩
+    crossing_cut_strip_with_caps g f hg hf s t 1 zero_lt_one hs ht hreg hmeet htrans e he heq
+  exact ⟨a,b,ha,hb,fun u hu => ⟨(hloc u hu).1,(hloc u hu).2.1⟩,ε,hε,fun δ hδ => h δ hδ δ hδ.1⟩
 
 #print axioms crossing_cut_strip
 

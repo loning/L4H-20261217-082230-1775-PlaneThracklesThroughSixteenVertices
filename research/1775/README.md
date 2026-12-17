@@ -4,7 +4,7 @@ The frozen `drawing30` definition permits interior triple points. Lean proves th
 
 A smooth cutoff translation preserves the endpoints, regularity, injectivity and unique transverse pair crossings of a moved edge. A finite induction then removes all interior triple points. The proof reads crossing orders from the parameters and vertex rotations from the outgoing tangent angles. It assembles each triangle from three subarcs and applies the Jordan curve theorem to its image. A transverse crossing switches the inside colour, and the parity of the crossed sides gives the equation in (T). [General position](NoTripleThrackle.lean) · [Condition (T)](DrawingConditionT.lean)
 
-For condition (K), Lean constructs a common closed rectangular neighborhood in normal coordinates along any edge. Each independent edge meets it in one closed subarc that crosses from one long side to the other. The sides agree with the crossing sign in the extracted pattern. Each adjacent edge meets the neighborhood in one initial subarc when parametrized away from the shared vertex. Its unique exit is on a long side selected by the outgoing tangent. The boundary order of all legs and the signed intersection count remain open. [Lean theorem](DrawingCut.lean) · [Filković §2.3](https://arxiv.org/html/2612.01414v1#S2.SS3)
+For condition (K), Lean constructs a common closed rectangular neighborhood in normal coordinates along any edge. Each independent edge meets it in one closed subarc that crosses from one long side to the other. The sides agree with the crossing sign in the extracted pattern. Each adjacent edge meets the neighborhood in one initial subarc when parametrized away from the shared vertex. Its unique exit is on a long side selected by the outgoing tangent. The first coordinates of the independent edges’ exits agree with the order in the author’s crossing pattern. The adjacent edges’ order at each end and the signed intersection count remain open. [Cut neighborhood](DrawingCut.lean) · [Order on the long sides](DrawingCutPatternOrder.lean) · [Filković §2.3](https://arxiv.org/html/2612.01414v1#S2.SS3)
 
 The 16-vertex target also requires connecting the finite graph coverage and the certificate results to the frozen drawing. [Certificate interface](https://github.com/trivial-si/ctc/blob/80fed7267f0df626ac98b610164c63117e195310/lean/formula/ThrackleFormula/Theorem.lean#L70-L82)
 
@@ -47,7 +47,8 @@ for module in SmoothCrossings LocalPerturbation AvoidFinitePoints PerturbFiniteC
     DrawingExistsT CompactInjectiveThickening NormalCoordinates NormalCrossingSign \
     StrictDerivativeOrder NormalCrossingMonotone CutEdgeLocalization CutRectangle \
     StripParameters CrossingCutStrip DrawingCutCrossings OutwardArc \
-    CutEndpointDisplacement CutEndpointStrip DrawingAdjacentCut DrawingCut; do
+    CutEndpointDisplacement CutEndpointStrip DrawingAdjacentCut DrawingCut \
+    CutOrderTolerance DrawingCutCrossingOrder DrawingCutPatternOrder; do
   lean -j 1 -t 0 --trust=0 -o "$check_dir/proof/$module.olean" "research/1775/$module.lean"
 done
 ~~~

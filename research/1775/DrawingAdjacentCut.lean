@@ -23,6 +23,7 @@ theorem drawing_adjacent_cut_cap (h : drawing30 p a b c) (r i : Fin m) (v : Fin 
           (e.symm (f t)).2 =
             (if 0 < crossingDet (deriv (c r) s) (outgoingTangent a c v i) then δ else -δ) ∧
           (e.symm (f t)).1 ∈ Ioo (-C * δ) (1 + C * δ) ∧
+          |(e.symm (f t)).1 - s| < C * δ ∧
           (∀ u ∈ Icc 0 b,
             e.symm (f u) ∈ Icc (-C * δ) (1+C*δ) ×ˢ Icc (-δ) δ ↔ u ∈ Icc 0 t) ∧
           (∀ u ∈ Icc 0 b,
