@@ -196,9 +196,10 @@ theorem transverse_arc_cut_cap
     (s : ℝ) (hs : s ∈ Icc 0 1) (hregular : deriv g s ≠ 0)
     (hmeet : f 0 = g s) (htrans : crossingDet (deriv g s) (deriv f 0) ≠ 0)
     (e : OpenPartialHomeomorph Plane Plane) (he : (s,0) ∈ e.source)
-    (heq : (e : Plane → Plane) = normalCoordinates g) :
+    (heq : (e : Plane → Plane) = normalCoordinates g)
+    {V : Set ℝ} (hV : IsOpen V) (hV0 : 0 ∈ V) :
     ∃ b M : ℝ, 0 < b ∧ b < 1 ∧ 0 < M ∧
-      MapsTo f (Icc 0 b) e.target ∧
+      MapsTo f (Icc 0 b) e.target ∧ Icc 0 b ⊆ V ∧
       ∃ ε > 0, ∀ δ ∈ Ioo (0 : ℝ) ε, ∀ C > M,
         ∃ v ∈ Ioo 0 b,
           (e.symm (f v)).2 = (if 0 < crossingDet (deriv g s) (deriv f 0) then δ else -δ) ∧
@@ -210,7 +211,7 @@ theorem transverse_arc_cut_cap
             e.symm (f u) ∈ Ioo (-C * δ) (1+C*δ) ×ˢ Ioo (-δ) δ ↔ u ∈ Ico 0 v) := by
   let x (u : ℝ) := (e.symm (f u)).1
   let y (u : ℝ) := (e.symm (f u)).2
-  let U := f ⁻¹' e.target
+  let U := (f ⁻¹' e.target) ∩ V
   let d := crossingDet (deriv g s) (deriv f 0)
   let v := deriv g s
   let S := v.1 ^ 2 + v.2 ^ 2
@@ -218,13 +219,14 @@ theorem transverse_arc_cut_cap
     (fun h => hregular (Prod.ext (sq_add_sq_eq_zero.mp h.symm).1 (sq_add_sq_eq_zero.mp h.symm).2))
   have hz : e (s,0) = f 0 := by rw [heq,normalCoordinates,hmeet]; simp
   have hs0 : e.symm (f 0) = (s,0) := hz ▸ e.left_inv he
-  have hU : IsOpen U := e.open_target.preimage hf.continuous
+  have hU : IsOpen U := (e.open_target.preimage hf.continuous).inter hV
   have h0U : (0 : ℝ) ∈ U := by
+    refine ⟨?_,hV0⟩
     change f 0 ∈ e.target
     rw [← hz]
     exact e.map_source he
   have hycont : ContinuousOn y U :=
-    (e.symm.continuousOn.comp hf.continuous.continuousOn (mapsTo_preimage _ _)).snd
+    (e.symm.continuousOn.comp hf.continuous.continuousOn (fun u hu => hu.1)).snd
   obtain ⟨dx,hx,hy⟩ := cutEndpoint_coordinate_derivatives g f hg s 0 hregular hf.contDiffAt hmeet e he heq
   have hdx : HasDerivAt x dx 0 := hx.hasDerivAt
   have hdy : HasStrictDerivAt y (d / S) 0 := hy
@@ -232,7 +234,8 @@ theorem transverse_arc_cut_cap
   obtain ⟨b,M,hb,hb1,hM,hsub,ε,hε,hcap⟩ := cutEndpoint_cap_of_normal_ne_zero hs hdx hdy
     hU h0U hycont hdyne (congrArg Prod.fst hs0) (congrArg Prod.snd hs0)
   have hsign : (0 < d / S) ↔ 0 < d := div_pos_iff_of_pos_right hS
-  refine ⟨b,M,hb,hb1,hM,hsub,ε,hε,?_⟩
+  refine ⟨b,M,hb,hb1,hM,fun u hu => (hsub hu).1,
+    fun u hu => (hsub hu).2,ε,hε,?_⟩
   simpa only [hsign, x, y, d] using hcap
 
 #print axioms transverse_arc_cut_cap

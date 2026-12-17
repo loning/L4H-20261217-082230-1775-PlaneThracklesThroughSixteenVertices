@@ -74,9 +74,15 @@ theorem meeting_of_shared_vertex (h : drawing30 p a b c) {i r : Fin m} (hir : i 
 /-- A single cut neighborhood gives the exact parameter interval on every
 edge, including edges adjacent to the two ends of the cut. -/
 theorem drawing_cut_neighborhood (h : drawing30 p a b c) (r : Fin m)
-    (τ : ℝ) (hτ : 0 < τ) :
+    (τ : ℝ) (hτ : 0 < τ)
+    (V : OpenPartialHomeomorph Plane Plane → Fin m → Fin n → Set ℝ)
+    (hV : ∀ (e : OpenPartialHomeomorph Plane Plane),
+      (e : Plane → Plane) = normalCoordinates (c r) →
+      (∀ t ∈ Icc (0 : ℝ) 1, (t,0) ∈ e.source) →
+      ∀ i v, IsOpen (V e i v) ∧ 0 ∈ V e i v) :
     ∃ (w δ : ℝ) (e : OpenPartialHomeomorph Plane Plane),
       0 < w ∧ 0 < δ ∧ (e : Plane → Plane) = normalCoordinates (c r) ∧
+      (∀ t ∈ Icc (0 : ℝ) 1, (t,0) ∈ e.source) ∧
       cutRectangleWithCaps w δ ⊆ e.source ∧
       IsCompact (e '' cutRectangleWithCaps w δ) ∧
       IsOpen (e '' cutRectangleInteriorWithCaps w δ) ∧
@@ -93,7 +99,7 @@ theorem drawing_cut_neighborhood (h : drawing30 p a b c) (r : Fin m)
       ∀ i v, i ≠ r → incident a b v i → incident a b v r →
         let f := outwardArc a c v i
         let s : ℝ := if a r = v then 0 else 1
-        ∃ x ∈ Ioo (0 : ℝ) 1,
+        ∃ x ∈ Ioo (0 : ℝ) 1, x ∈ V e i v ∧
           (e.symm (f x)).2 =
             (if 0 < crossingDet (deriv (c r) s) (outgoingTangent a c v i) then δ else -δ) ∧
           (e.symm (f x)).1 ∈ Ioo (-w) (1+w) ∧
@@ -112,8 +118,8 @@ theorem drawing_cut_neighborhood (h : drawing30 p a b c) (r : Fin m)
   have hJ (i : J) := cut_crossing_data h r i.1 i.2.1 i.2.2 τ hτ e hsource heq
   choose l u hl hu hloc ε hε hstrip using hJ
   have hA (j : A) := drawing_adjacent_cut_cap h r j.1.1 j.1.2 j.2.1 j.2.2.1
-    j.2.2.2 e hsource heq
-  choose bcap M hbcap hbcap1 hM htarget θ hθ hcap using hA
+    j.2.2.2 e hsource heq (hV e heq hsource j.1.1 j.1.2).1 (hV e heq hsource j.1.1 j.1.2).2
+  choose bcap M hbcap hbcap1 hM htarget hcloseV θ hθ hcap using hA
   let U (i : Fin m) : Set ℝ :=
     if hi : i ≠ r ∧ independent a b i r then Ioo (l ⟨i,hi⟩) (u ⟨i,hi⟩)
     else ⋂ j : A, if j.1.1 = i then (outwardParameter a j.1.2 i) ⁻¹' Iio (bcap j) else univ
@@ -173,7 +179,7 @@ theorem drawing_cut_neighborhood (h : drawing30 p a b c) (r : Fin m)
   obtain ⟨hQ,hcompact,hopen,hcovers,hN⟩ := hbox w ⟨hw,hwSmall.trans_le (min_le_left ..)⟩ δ hδη
   have hI : cutRectangleInteriorWithCaps w δ ⊆ cutRectangleWithCaps w δ :=
     fun _ hz => ⟨Ioo_subset_Icc_self hz.1,Ioo_subset_Icc_self hz.2⟩
-  refine ⟨w,δ,e,hw,hδη.1,heq,hQ,hcompact,hopen,hcovers,?_,?_⟩
+  refine ⟨w,δ,e,hw,hδη.1,heq,hsource,hQ,hcompact,hopen,hcovers,?_,?_⟩
   · intro i hi hir
     let j : J := ⟨i,hi,hir⟩
     obtain ⟨x,hx,y,hy,hx',hy',hc,ho⟩ := hstrip j δ (hδJ j) w hw
@@ -235,7 +241,7 @@ theorem drawing_cut_neighborhood (h : drawing30 p a b c) (r : Fin m)
       change outwardParameter a v i (outwardParameter a v i t) < bcap j at hparam
       rw [outwardParameter_involutive v i t] at hparam
       exact ⟨ht.1,hparam.le⟩
-    refine ⟨x,⟨hx.1,hx.2.trans (hbcap1 j)⟩,hxy,?_,hclose.trans (hwSmall.trans_le (min_le_right ..)),?_,?_⟩
+    refine ⟨x,⟨hx.1,hx.2.trans (hbcap1 j)⟩,hcloseV j (Ioo_subset_Icc_self hx),hxy,?_,hclose.trans (hwSmall.trans_le (min_le_right ..)),?_,?_⟩
     · simpa only [w,hleft] using hxx
     · intro t ht
       constructor

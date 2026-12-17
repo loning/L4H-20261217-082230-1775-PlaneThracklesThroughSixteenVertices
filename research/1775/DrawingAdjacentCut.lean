@@ -13,11 +13,12 @@ theorem drawing_adjacent_cut_cap (h : drawing30 p a b c) (r i : Fin m) (v : Fin 
     (hir : i ≠ r) (hi : incident a b v i) (hr : incident a b v r)
     (e : OpenPartialHomeomorph Plane Plane)
     (hsource : ∀ s ∈ Icc (0 : ℝ) 1, (s,0) ∈ e.source)
-    (heq : (e : Plane → Plane) = normalCoordinates (c r)) :
+    (heq : (e : Plane → Plane) = normalCoordinates (c r))
+    {V : Set ℝ} (hV : IsOpen V) (hV0 : 0 ∈ V) :
     let s : ℝ := if a r = v then 0 else 1
     let f := outwardArc a c v i
     ∃ b M : ℝ, 0 < b ∧ b < 1 ∧ 0 < M ∧
-      MapsTo f (Icc 0 b) e.target ∧
+      MapsTo f (Icc 0 b) e.target ∧ Icc 0 b ⊆ V ∧
       ∃ ε > 0, ∀ δ ∈ Ioo (0 : ℝ) ε, ∀ C > M,
         ∃ t ∈ Ioo 0 b,
           (e.symm (f t)).2 =
@@ -50,7 +51,7 @@ theorem drawing_adjacent_cut_cap (h : drawing30 p a b c) (r i : Fin m) (v : Fin 
     rw [hT, heq', smul_smul]
   have hg : ContDiff ℝ 2 (c r) := (h.2.2.2.1 r).2.2.1.of_le (by simp)
   simpa only [hderiv] using
-    transverse_arc_cut_cap (c r) f hg hf s hs hreg hmeet hdet e (hsource s hs) heq
+    transverse_arc_cut_cap (c r) f hg hf s hs hreg hmeet hdet e (hsource s hs) heq hV hV0
 
 #print axioms drawing_adjacent_cut_cap
 
