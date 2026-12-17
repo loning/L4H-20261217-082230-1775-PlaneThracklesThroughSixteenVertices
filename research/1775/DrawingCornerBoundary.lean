@@ -16,6 +16,8 @@ theorem drawing_cut_corner_boundary_iff (h : drawing30 p a b c) (r : Fin m)
     ∃ (w δ : ℝ) (e : OpenPartialHomeomorph Plane Plane) (exit : Fin m → Fin n → ℝ),
       0 < w ∧ 0 < δ ∧ (e : Plane → Plane) = normalCoordinates (c r) ∧
       cutRectangleWithCaps w δ ⊆ e.source ∧
+      (∀ z ∈ cutRectangleWithCaps w δ, 0 <
+        crossingDet (fderiv ℝ e z (1,0)) (fderiv ℝ e z (0,1))) ∧
       c r '' Icc 0 1 ⊆ e '' cutRectangleInteriorWithCaps w δ ∧
       e '' cutRectangleWithCaps w δ ⊆ O ∧
       (∀ i, i ≠ r → independent a b i r →
@@ -47,8 +49,8 @@ theorem drawing_cut_corner_boundary_iff (h : drawing30 p a b c) (r : Fin m)
         let z := e.symm (outwardArc a c v i (exit i v))
         let u := e.symm (outwardArc a c v j (exit j v))
         cornerExitBefore (decide (a r = v)) z u ↔ L.idxOf j.val < L.idxOf i.val := by
-  obtain ⟨w,δ,e,exit,hw,hδ,he,hQ,hcover,hO',hcross,hcap,horder⟩ := drawing_cut_corner_exit_order h r τ hτ hO hgO
-  refine ⟨w,δ,e,exit,hw,hδ,he,hQ,hcover,hO',hcross,hcap,?_⟩
+  obtain ⟨w,δ,e,exit,hw,hδ,he,hQ,hJac,hcover,hO',hcross,hcap,horder⟩ := drawing_cut_corner_exit_order h r τ hτ hO hgO
+  refine ⟨w,δ,e,exit,hw,hδ,he,hQ,hJac,hcover,hO',hcross,hcap,?_⟩
   intro i j v hij hir hjr hi hj hr
   dsimp only
   let L := (drawingInstance a b (drawingRotations h)).ccwFrom v.val r.val

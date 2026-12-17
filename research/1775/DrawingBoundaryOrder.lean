@@ -44,6 +44,8 @@ theorem drawing_cut_boundary_precedes (h : drawing30 p a b c)
       0 < w ∧ 0 < δ ∧ s ∈ Ioo (-w) (1+w) ∧
       (e : Plane → Plane) = normalCoordinates (c r) ∧
       cutRectangleWithCaps w δ ⊆ e.source ∧
+      (∀ z ∈ cutRectangleWithCaps w δ, 0 <
+        crossingDet (fderiv ℝ e z (1,0)) (fderiv ℝ e z (0,1))) ∧
       c r '' Icc 0 1 ⊆ e '' cutRectangleInteriorWithCaps w δ ∧
       (∀ v, v ≠ a r → v ≠ b r → p v ∉ e '' cutRectangleWithCaps w δ) ∧
       (∀ i j, i ≠ r → j ≠ r → i ≠ j → independent a b i j →
@@ -58,7 +60,7 @@ theorem drawing_cut_boundary_precedes (h : drawing30 p a b c)
   classical
   obtain ⟨O,hO,hgO,hvO,hmeetO⟩ := cut_avoids_other_crossings_and_vertices h hgp r
   obtain ⟨τ,hτ,hhalf,hsep,hmid⟩ := crossing_position_tolerance h r
-  obtain ⟨w,δ,e,exit,hw,hδ,he,hQ,hcover,hO',hcross,hcap,hcorner⟩ :=
+  obtain ⟨w,δ,e,exit,hw,hδ,he,hQ,hJac,hcover,hO',hcross,hcap,hcorner⟩ :=
     drawing_cut_corner_boundary_iff h r τ hτ hO hgO
   have hoff (i j : Fin m) (hi : i ≠ r) (hj : j ≠ r) (hij : i ≠ j)
       (hind : independent a b i j) : c i (meeting h i j).1 ∉ e '' cutRectangleWithCaps w δ :=
@@ -123,7 +125,7 @@ theorem drawing_cut_boundary_precedes (h : drawing30 p a b c)
       rw [hp, exterior_crossing_parameter_adjacent h hgp hu hur l.incidence hne hparam hpar]
       exact ⟨fun hlt => ⟨(outwardParameter_interior l.vertex l.edge hm).1,hlt⟩, fun ht => ht.2⟩
   choose exits hloc hmeets using hexit
-  refine ⟨w,δ,τ,e,hw,hδ,⟨by linarith,by linarith⟩,he,hQ,hcover,
+  refine ⟨w,δ,τ,e,hw,hδ,⟨by linarith,by linarith⟩,he,hQ,hJac,hcover,
     (fun v hv hv' hmem => hvO v hv hv' (hO' hmem)),hoff,exits,hmeets,?_⟩
   intro l k
   let P := tangentialDrawingPattern h hgp

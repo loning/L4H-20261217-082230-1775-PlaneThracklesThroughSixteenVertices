@@ -1,5 +1,6 @@
 import DrawingAdjacentCut
 import DrawingCutCrossings
+import NormalChartOrientation
 
 open Set Metric SmoothCrossings Filter
 open scoped Topology
@@ -85,6 +86,8 @@ theorem drawing_cut_neighborhood (h : drawing30 p a b c) (r : Fin m)
       0 < w ∧ 0 < δ ∧ (e : Plane → Plane) = normalCoordinates (c r) ∧
       (∀ t ∈ Icc (0 : ℝ) 1, (t,0) ∈ e.source) ∧
       cutRectangleWithCaps w δ ⊆ e.source ∧
+      (∀ z ∈ cutRectangleWithCaps w δ, 0 <
+        crossingDet (fderiv ℝ e z (1,0)) (fderiv ℝ e z (0,1))) ∧
       IsCompact (e '' cutRectangleWithCaps w δ) ∧
       IsOpen (e '' cutRectangleInteriorWithCaps w δ) ∧
       c r '' Icc 0 1 ⊆ e '' cutRectangleInteriorWithCaps w δ ∧
@@ -157,6 +160,7 @@ theorem drawing_cut_neighborhood (h : drawing30 p a b c) (r : Fin m)
   obtain ⟨η,hη,hbox⟩ := normal_chart_cut_neighborhood g e heq hsource
     (O := thickening κ (g '' Icc 0 1) ∩ O) (isOpen_thickening.inter hO)
     (subset_inter (self_subset_thickening hκ _) hgO)
+  obtain ⟨ρ,hρ,hJac⟩ := normal_chart_positive_jacobian_near_arc g hg hgR
   let C := 1 + ∑ j : A, M j
   have hC : 0 < C := by
     have hsum : 0 ≤ ∑ j : A, M j := Finset.sum_nonneg fun _ _ => (hM _).le
@@ -174,18 +178,27 @@ theorem drawing_cut_neighborhood (h : drawing30 p a b c) (r : Fin m)
   have hAall : ∀ᶠ d in 𝓝[>] (0 : ℝ), ∀ j : A, d ∈ Ioo (0 : ℝ) (θ j) :=
     eventually_all.mpr fun j => hbound (θ j) (hθ j)
   obtain ⟨δ,hδη,hδC,hδJ,hδA⟩ :=
-    ((hbound η hη).and ((hbound (min η τ / C) (div_pos (lt_min hη hτ) hC)).and
+    ((hbound (min η ρ) (lt_min hη hρ)).and
+      ((hbound (min η (min τ ρ) / C) (div_pos (lt_min hη (lt_min hτ hρ)) hC)).and
       (hJall.and hAall))).exists
   let w := C * δ
   have hw : 0 < w := mul_pos hC hδη.1
-  have hwSmall : w < min η τ := by
+  have hwSmall : w < min η (min τ ρ) := by
     dsimp [w]
     rw [mul_comm]
     exact (lt_div_iff₀ hC).mp hδC.2
-  obtain ⟨hQ,hcompact,hopen,hcovers,hN⟩ := hbox w ⟨hw,hwSmall.trans_le (min_le_left ..)⟩ δ hδη
+  obtain ⟨hQ,hcompact,hopen,hcovers,hN⟩ := hbox w ⟨hw,hwSmall.trans_le (min_le_left ..)⟩ δ ⟨hδη.1,hδη.2.trans_le (min_le_left ..)⟩
   have hI : cutRectangleInteriorWithCaps w δ ⊆ cutRectangleWithCaps w δ :=
     fun _ hz => ⟨Ioo_subset_Icc_self hz.1,Ioo_subset_Icc_self hz.2⟩
-  refine ⟨w,δ,e,hw,hδη.1,heq,hsource,hQ,hcompact,hopen,hcovers,hN.trans inter_subset_right,?_,?_⟩
+  have hwρ : w < ρ := hwSmall.trans_le ((min_le_right ..).trans (min_le_right ..))
+  have hhJac : ∀ z ∈ cutRectangleWithCaps w δ, 0 <
+      crossingDet (fderiv ℝ e z (1,0)) (fderiv ℝ e z (0,1)) := by
+    rw [heq]
+    intro z hz
+    exact hJac z ⟨⟨by linarith [hz.1.1],by linarith [hz.1.2]⟩,
+      ⟨by linarith [hz.2.1,hδη.2.trans_le (min_le_right ..)],
+       by linarith [hz.2.2,hδη.2.trans_le (min_le_right ..)]⟩⟩
+  refine ⟨w,δ,e,hw,hδη.1,heq,hsource,hQ,hhJac,hcompact,hopen,hcovers,hN.trans inter_subset_right,?_,?_⟩
   · intro i hi hir
     let j : J := ⟨i,hi,hir⟩
     obtain ⟨x,hx,y,hy,hx',hy',hc,ho⟩ := hstrip j δ (hδJ j) w hw
@@ -248,7 +261,7 @@ theorem drawing_cut_neighborhood (h : drawing30 p a b c) (r : Fin m)
       change outwardParameter a v i (outwardParameter a v i t) < bcap j at hparam
       rw [outwardParameter_involutive v i t] at hparam
       exact ⟨ht.1,hparam.le⟩
-    refine ⟨x,⟨hx.1,hx.2.trans (hbcap1 j)⟩,hcloseV j (Ioo_subset_Icc_self hx),hxy,hderiv j x (Ioo_subset_Icc_self hx),?_,hclose.trans (hwSmall.trans_le (min_le_right ..)),?_,?_⟩
+    refine ⟨x,⟨hx.1,hx.2.trans (hbcap1 j)⟩,hcloseV j (Ioo_subset_Icc_self hx),hxy,hderiv j x (Ioo_subset_Icc_self hx),?_,hclose.trans (hwSmall.trans_le ((min_le_right ..).trans (min_le_left ..))),?_,?_⟩
     · simpa only [w,hleft] using hxx
     · intro t ht
       constructor

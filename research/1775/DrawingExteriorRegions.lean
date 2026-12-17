@@ -50,7 +50,7 @@ theorem drawing_exterior_regions (h : drawing30 p a b c) (hgp : noTripleOn c Fin
   have hend : endpt a₁ ≠ endpt a₂ := (exits a₁).distinct_exits h (exits a₂) hQ hcover hoff (Or.inl he)
   have hne : (exits a₁).point ≠ (exits a₂).point := fun h =>
     hend (congrArg (euclideanHomeomorph ∘ (e : Plane → Plane)) h)
-  obtain ⟨A,B,hAB,hm⟩ := drawing_cut_inside_iff h hgp hw hδ hs e hQ exits horder a₁ a₂ hne
+  obtain ⟨A,B,hAB,hm,_⟩ := drawing_cut_inside_iff h hgp hw hδ hs e hQ exits horder a₁ a₂ hne
   obtain ⟨hArc,hMeet⟩ := (exits a₁).join_at_vertex h (exits a₂) hQ he hv
   change Schoenflies.IsArcBetween (euclideanHomeomorph '' P') (endpt a₁) (endpt a₂) at hArc
   rw [hP] at hArc

@@ -1,6 +1,8 @@
 import LoopForwardArc
+import CutForwardGerm
 
 open Set SmoothCrossings Thrackle
+open scoped Topology
 
 namespace ThrackleGeometry
 
@@ -31,9 +33,13 @@ theorem drawing_cut_inside_iff {n m : ℕ} {p : Fin n → P30} {a b : Fin m → 
     ∃ A B : Set Schoenflies.Plane,
       Schoenflies.IsCutPair (euclideanHomeomorph '' frontier (e '' cutRectangleWithCaps w δ))
         (endpt a₁) (endpt a₂) A B ∧
-      ∀ x : DrawingLeg a b r, endpt x ∈ A \ {endpt a₁, endpt a₂} ↔
+      (∀ x : DrawingLeg a b r, endpt x ∈ A \ {endpt a₁, endpt a₂} ↔
         inside (tangentialDrawingPattern h hgp) r.val
-          (a₁.edge.val,a₁.vertex.val) (a₂.edge.val,a₂.vertex.val) (x.edge.val,x.vertex.val) = true := by
+          (a₁.edge.val,a₁.vertex.val) (a₂.edge.val,a₂.vertex.val) (x.edge.val,x.vertex.val) = true) ∧
+      let z := (exits a₁).point
+      let σ : ℝ := if 0 < z.2 then 1 else -1
+      ∀ᶠ u : ℝ in 𝓝[>] (0 : ℝ),
+        euclideanHomeomorph (e (z.1 + u*σ,z.2)) ∈ A \ {endpt a₁,endpt a₂} := by
   classical
   let L := 2*(1+2*w)+4*δ
   have hL : 0 < L := by dsimp [L]; linarith
@@ -62,17 +68,26 @@ theorem drawing_cut_inside_iff {n m : ℕ} {p : Fin n → P30} {a b : Fin m → 
   have hpair' : Schoenflies.IsCutPair C (endpt a₁) (endpt a₂) A B := by
     rw [← hfImage', ← hend a₁, ← hend a₂]
     exact hpair
-  refine ⟨A,B,hpair',?_⟩
-  intro x
-  let P := tangentialDrawingPattern h hgp
-  let aa : ℕ × ℕ := (a₁.edge.val,a₁.vertex.val)
-  let bb : ℕ × ℕ := (a₂.edge.val,a₂.vertex.val)
-  let xx : ℕ × ℕ := (x.edge.val,x.vertex.val)
-  have hp := inside_iff_lt P r.val aa bb xx (t a₁) (t a₂) (t x)
-    (hlt a₁ a₂) (hlt a₁ x) (hlt x a₂)
-  have hm := hmem (t x) (hpoint x).1
-  rw [hend x, hend a₁, hend a₂] at hm
-  exact hm.trans hp.symm
+  refine ⟨A,B,hpair',?_,?_⟩
+  · intro x
+    let P := tangentialDrawingPattern h hgp
+    let aa : ℕ × ℕ := (a₁.edge.val,a₁.vertex.val)
+    let bb : ℕ × ℕ := (a₂.edge.val,a₂.vertex.val)
+    let xx : ℕ × ℕ := (x.edge.val,x.vertex.val)
+    have hp := inside_iff_lt P r.val aa bb xx (t a₁) (t a₂) (t x)
+      (hlt a₁ a₂) (hlt a₁ x) (hlt x a₂)
+    have hm := hmem (t x) (hpoint x).1
+    rw [hend x, hend a₁, hend a₂] at hm
+    exact hm.trans hp.symm
+  · have hmem' := hmem
+    rw [hend a₁] at hmem'
+    have hA := cut_forward_arc_germ hw hδ hs e (exits a₁).horizontal (exits a₁).vertical hmem'
+    let z := (exits a₁).point
+    let σ : ℝ := if 0 < z.2 then 1 else -1
+    change (∀ᶠ u : ℝ in 𝓝[>] (0 : ℝ), euclideanHomeomorph (e (z.1 + u*σ,z.2)) ∈
+      A \ {endpt a₁, f (t a₂)}) at hA
+    rw [hend a₂] at hA
+    exact hA
 
 #print axioms drawing_cut_inside_iff
 

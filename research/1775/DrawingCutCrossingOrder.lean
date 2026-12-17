@@ -28,7 +28,7 @@ theorem drawing_cut_crossing_endpoint_order
             (e.symm (c i x)).1 < (e.symm (c j y)).1 := by
   classical
   obtain ⟨τ,hτ,htol⟩ := coordinate_order_tolerance (fun i => (meeting h i r).2)
-  obtain ⟨w,δ,e,hw,hδ,he,_,hQ,_,_,hcover,_,hcross,_⟩ :=
+  obtain ⟨w,δ,e,hw,hδ,he,_,hQ,_,_,_,hcover,_,hcross,_⟩ :=
     drawing_cut_neighborhood h r τ hτ isOpen_univ (subset_univ _) (fun _ _ _ => univ)
     (fun _ _ _ _ _ => ⟨isOpen_univ,mem_univ _⟩)
   let J := {i : Fin m // i ≠ r ∧ independent a b i r}

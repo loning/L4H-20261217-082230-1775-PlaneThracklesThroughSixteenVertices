@@ -17,6 +17,8 @@ theorem drawing_cut_corner_exit_order (h : drawing30 p a b c) (r : Fin m)
     ∃ (w δ : ℝ) (e : OpenPartialHomeomorph Plane Plane) (exit : Fin m → Fin n → ℝ),
       0 < w ∧ 0 < δ ∧ (e : Plane → Plane) = normalCoordinates (c r) ∧
       cutRectangleWithCaps w δ ⊆ e.source ∧
+      (∀ z ∈ cutRectangleWithCaps w δ, 0 <
+        crossingDet (fderiv ℝ e z (1,0)) (fderiv ℝ e z (0,1))) ∧
       c r '' Icc 0 1 ⊆ e '' cutRectangleInteriorWithCaps w δ ∧
       e '' cutRectangleWithCaps w δ ⊆ O ∧
       (∀ i, i ≠ r → independent a b i r →
@@ -68,7 +70,7 @@ theorem drawing_cut_corner_exit_order (h : drawing30 p a b c) (r : Fin m)
     unfold V
     rw [dite_eq_left hv]
     exact hW e hv i v
-  obtain ⟨w,δ,e,hw,hδ,he,hcentre,hQ,_,_,hcover,hO',hcross,hcap⟩ :=
+  obtain ⟨w,δ,e,hw,hδ,he,hcentre,hQ,hJac,_,_,hcover,hO',hcross,hcap⟩ :=
     drawing_cut_neighborhood h r τ hτ hO hgO V hV
   have hv : Valid e := ⟨he,hcentre⟩
   let A := {j : Fin m × Fin n // j.1 ≠ r ∧ incident a b j.2 j.1 ∧ incident a b j.2 r}
@@ -79,7 +81,7 @@ theorem drawing_cut_corner_exit_order (h : drawing30 p a b c) (r : Fin m)
   have hxExit (j : A) : exit j.1.1 j.1.2 = x j := by
     dsimp [exit]
     rw [dite_eq_left j.2]
-  refine ⟨w,δ,e,exit,hw,hδ,he,hQ,hcover,hO',hcross,?_,?_⟩
+  refine ⟨w,δ,e,exit,hw,hδ,he,hQ,hJac,hcover,hO',hcross,?_,?_⟩
   · intro i v hi hvi hvr
     let j : A := ⟨(i,v),hi,hvi,hvr⟩
     dsimp only
