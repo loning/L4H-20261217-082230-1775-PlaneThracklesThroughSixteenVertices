@@ -1,4 +1,5 @@
 import CoordinateSector
+import TwoRayRegionSides
 
 open Set SmoothCrossings ContinuousLinearMap Metric
 open scoped Topology
@@ -21,6 +22,8 @@ theorem outgoing_arc_jordan_sector (f g k : ℝ → Plane) (a b : ℝ)
     (J : Set Schoenflies.Plane) (hJ : Schoenflies.IsSeparating J)
     (hEq : J = euclideanHomeomorph '' (f '' Icc 0 a ∪ g '' Icc 0 b ∪ K)) :
     ∃ R L : Set Schoenflies.Plane, Schoenflies.IsRegionPair J R L ∧
+      (∀ᶠ x : ℝ in 𝓝[>] (0 : ℝ), ∀ᶠ t : ℝ in 𝓝[>] (0 : ℝ),
+        euclideanHomeomorph (normalCoordinates f (x,t)) ∈ R) ∧
       ∀ᶠ t : ℝ in 𝓝[>] (0 : ℝ),
         if ccwSeparation (planeToComplex (deriv f 0)).arg (planeToComplex (deriv k 0)).arg <
           ccwSeparation (planeToComplex (deriv f 0)).arg (planeToComplex (deriv g 0)).arg
@@ -129,13 +132,15 @@ theorem outgoing_arc_jordan_sector (f g k : ℝ → Plane) (a b : ℝ)
           · exact (hα (hcmp.mpr (Or.inr hy))).elim
           exact ⟨hx,hy⟩))
   rcases hboxes with hp | hp
-  · refine ⟨_,_,?_,hchoose _ _ hp.1 hp.2⟩
+  · refine ⟨_,_,?_,two_ray_first_normal_region f g hf hg e he heq hdet hε hp.1 hp.2,
+      hchoose _ _ hp.1 hp.2⟩
     by_cases hs : 0 < crossingDet u w
     · rw [ite_eq_left hs,ite_eq_left hs]
       exact Or.inl ⟨rfl,rfl⟩
     · rw [ite_eq_right hs,ite_eq_right hs]
       exact Or.inr ⟨rfl,rfl⟩
-  · refine ⟨_,_,?_,hchoose _ _ hp.1 hp.2⟩
+  · refine ⟨_,_,?_,two_ray_first_normal_region f g hf hg e he heq hdet hε hp.1 hp.2,
+      hchoose _ _ hp.1 hp.2⟩
     by_cases hs : 0 < crossingDet u w
     · rw [ite_eq_left hs,ite_eq_left hs]
       exact Or.inr ⟨rfl,rfl⟩

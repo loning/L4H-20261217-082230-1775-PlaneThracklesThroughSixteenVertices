@@ -1,4 +1,5 @@
 import OutgoingArcSector
+import ExteriorLegMeet
 
 open Set SmoothCrossings Thrackle
 open scoped Topology

@@ -1,4 +1,5 @@
 import NormalSideConstant
+import NormalCrossingSign
 
 open Set SmoothCrossings Metric
 open scoped Topology

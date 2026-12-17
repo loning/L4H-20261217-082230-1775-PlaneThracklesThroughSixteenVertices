@@ -1,6 +1,10 @@
-import DrawingExteriorRegions
+import Mathlib.Data.Finset.Max
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Basic.Real.Basic
+import Mathlib.Tactic.Linarith
 
 open Set
+open scoped BigOperators
 
 namespace ThrackleGeometry
 

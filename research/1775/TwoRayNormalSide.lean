@@ -1,5 +1,6 @@
 import TwoRayDerivative
 import CoordinateSector
+import NormalCrossingSign
 
 open Set SmoothCrossings ContinuousLinearMap
 open scoped Topology

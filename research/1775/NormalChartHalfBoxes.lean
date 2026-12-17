@@ -1,4 +1,5 @@
-import SignedCountInterval
+import CrossingAxisChart
+import Schoenflies.CrosscutCells
 
 open Set SmoothCrossings Metric
 open scoped Topology
