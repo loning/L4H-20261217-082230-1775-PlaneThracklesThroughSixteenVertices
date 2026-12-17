@@ -1,5 +1,6 @@
 import DrawingCornerNeighborhoods
 import DrawingCornerRank
+import DrawingCornerOppositeSides
 
 open Set SmoothCrossings
 
@@ -8,13 +9,22 @@ namespace ThrackleGeometry
 variable {n m : ℕ} {p : Fin n → P30} {a b : Fin m → Fin n} {c : Fin m → ℝ → P30}
 
 /-- On a common cut, the clockwise order of the exits at either corner
-agrees with the author’s rotated vertex list. If two exits are on the
-same long side, they are ordered by its direction of traversal. -/
-theorem drawing_cut_corner_exit_order (h : drawing30 p a b c) (r : Fin m) :
+agrees with the author’s rotated vertex list. The order follows the long
+sides and the turn around the endpoint of the rectangle. -/
+theorem drawing_cut_corner_exit_order (h : drawing30 p a b c) (r : Fin m) (τ : ℝ) (hτ : 0 < τ) :
     ∃ (w δ : ℝ) (e : OpenPartialHomeomorph Plane Plane) (exit : Fin m → Fin n → ℝ),
       0 < w ∧ 0 < δ ∧ (e : Plane → Plane) = normalCoordinates (c r) ∧
       cutRectangleWithCaps w δ ⊆ e.source ∧
       c r '' Icc 0 1 ⊆ e '' cutRectangleInteriorWithCaps w δ ∧
+      (∀ i, i ≠ r → independent a b i r →
+        ∃ x ∈ Ioo 0 (meeting h i r).1, ∃ y ∈ Ioo (meeting h i r).1 1,
+          (e.symm (c i x)).2 = (if crossingSign h i r = 1 then δ else -δ) ∧
+          (e.symm (c i y)).2 = (if crossingSign h i r = 1 then -δ else δ) ∧
+          (e.symm (c i x)).1 ∈ Ioo 0 1 ∧ (e.symm (c i y)).1 ∈ Ioo 0 1 ∧
+          |(e.symm (c i x)).1 - (meeting h i r).2| < τ ∧
+          |(e.symm (c i y)).1 - (meeting h i r).2| < τ ∧
+          (∀ t ∈ Icc (0 : ℝ) 1, c i t ∈ e '' cutRectangleWithCaps w δ ↔ t ∈ Icc x y) ∧
+          (∀ t ∈ Icc (0 : ℝ) 1, c i t ∈ e '' cutRectangleInteriorWithCaps w δ ↔ t ∈ Ioo x y)) ∧
       (∀ i v, i ≠ r → incident a b v i → incident a b v r →
         let f := outwardArc a c v i
         let s : ℝ := if a r = v then 0 else 1
@@ -22,14 +32,19 @@ theorem drawing_cut_corner_exit_order (h : drawing30 p a b c) (r : Fin m) :
         x ∈ Ioo (0 : ℝ) 1 ∧
         (e.symm (f x)).2 =
           (if 0 < crossingDet (deriv (c r) s) (outgoingTangent a c v i) then δ else -δ) ∧
-        (∀ t ∈ Icc (0 : ℝ) 1, f t ∈ e '' cutRectangleWithCaps w δ ↔ t ∈ Icc 0 x)) ∧
+        (e.symm (f x)).1 ∈ Ioo (-w) (1+w) ∧
+        |(e.symm (f x)).1 - s| < τ ∧
+        (∀ t ∈ Icc (0 : ℝ) 1, f t ∈ e '' cutRectangleWithCaps w δ ↔ t ∈ Icc 0 x) ∧
+        (∀ t ∈ Icc (0 : ℝ) 1, f t ∈ e '' cutRectangleInteriorWithCaps w δ ↔ t ∈ Ico 0 x)) ∧
       ∀ i j v, i ≠ r → j ≠ r → incident a b v i → incident a b v j → incident a b v r →
         let G := drawingInstance a b (drawingRotations h)
         let L := G.ccwFrom v.val r.val
         let z := e.symm (outwardArc a c v i (exit i v))
         let u := e.symm (outwardArc a c v j (exit j v))
         i.val ∈ L → j.val ∈ L → L.idxOf j.val < L.idxOf i.val →
-        z.2 = u.2 → (0 < u.2 → z.1 < u.1) ∧ (u.2 < 0 → u.1 < z.1) := by
+        (z.2 = u.2 → (0 < u.2 → z.1 < u.1) ∧ (u.2 < 0 → u.1 < z.1)) ∧
+        (z.2 ≠ u.2 → ¬ cornerExitOnSecondSide (decide (a r = v)) z.2 ∧
+          cornerExitOnSecondSide (decide (a r = v)) u.2) := by
   classical
   let Valid (e : OpenPartialHomeomorph Plane Plane) :=
     (e : Plane → Plane) = normalCoordinates (c r) ∧
@@ -47,29 +62,29 @@ theorem drawing_cut_corner_exit_order (h : drawing30 p a b c) (r : Fin m) :
     unfold V
     rw [dite_eq_left hv]
     exact hW e hv i v
-  obtain ⟨w,δ,e,hw,hδ,he,hcentre,hQ,_,_,hcover,_,hcap⟩ :=
-    drawing_cut_neighborhood h r 1 zero_lt_one V hV
+  obtain ⟨w,δ,e,hw,hδ,he,hcentre,hQ,_,_,hcover,hcross,hcap⟩ :=
+    drawing_cut_neighborhood h r τ hτ V hV
   have hv : Valid e := ⟨he,hcentre⟩
   let A := {j : Fin m × Fin n // j.1 ≠ r ∧ incident a b j.2 j.1 ∧ incident a b j.2 r}
   have hA (j : A) := hcap j.1.1 j.1.2 j.2.1 j.2.2.1 j.2.2.2
-  choose x hx hxV hside _ _ hclosed _ using hA
+  choose x hx hxV hside hxbox hxclose hclosed hopen using hA
   let exit (i : Fin m) (v : Fin n) : ℝ :=
     if hj : i ≠ r ∧ incident a b v i ∧ incident a b v r then x ⟨(i,v),hj⟩ else 0
   have hxExit (j : A) : exit j.1.1 j.1.2 = x j := by
     dsimp [exit]
     rw [dite_eq_left j.2]
-  refine ⟨w,δ,e,exit,hw,hδ,he,hQ,hcover,?_,?_⟩
+  refine ⟨w,δ,e,exit,hw,hδ,he,hQ,hcover,hcross,?_,?_⟩
   · intro i v hi hvi hvr
     let j : A := ⟨(i,v),hi,hvi,hvr⟩
     dsimp only
     rw [show exit i v = x j from hxExit j]
-    exact ⟨hx j,hside j,hclosed j⟩
+    exact ⟨hx j,hside j,hxbox j,hxclose j,hclosed j,hopen j⟩
   · intro i j v hir hjr hi hj hr
     dsimp only
-    intro hiL hjL hlt hs
+    intro hiL hjL hlt
     let ii : A := ⟨(i,v),hir,hi,hr⟩
     let jj : A := ⟨(j,v),hjr,hj,hr⟩
-    rw [show exit i v = x ii from hxExit ii,show exit j v = x jj from hxExit jj] at hs ⊢
+    rw [show exit i v = x ii from hxExit ii,show exit j v = x jj from hxExit jj]
     have hangle := (ccwFrom_rank_matches_separation h v r j i hr hjL hiL).mp hlt
     have hiW : x ii ∈ W e hv i v := by
       have hh := hxV ii
@@ -83,28 +98,32 @@ theorem drawing_cut_corner_exit_order (h : drawing30 p a b c) (r : Fin m) :
       unfold V at hh
       rw [dite_eq_left hv] at hh
       exact hh
-    have hsides := hs
     have hsi : (e.symm (outwardArc a c v i (x ii))).2 =
         (if 0 < crossingDet (deriv (c r) (if a r = v then 0 else 1))
           (outgoingTangent a c v i) then δ else -δ) := hside ii
     have hsj : (e.symm (outwardArc a c v j (x jj))).2 =
         (if 0 < crossingDet (deriv (c r) (if a r = v then 0 else 1))
           (outgoingTangent a c v j) then δ else -δ) := hside jj
-    rw [hsi,hsj] at hsides
-    have same :
-        (0 < crossingDet (deriv (c r) (if a r = v then 0 else 1)) (outgoingTangent a c v i)) ↔
-        (0 < crossingDet (deriv (c r) (if a r = v then 0 else 1)) (outgoingTangent a c v j)) := by
-      constructor
-      · intro h
-        by_contra hn
-        simp only [ite_eq_left h,ite_eq_right hn] at hsides
-        linarith
-      · intro h
-        by_contra hn
-        simp only [ite_eq_right hn,ite_eq_left h] at hsides
-        linarith
-    exact hcompare e hv i j v hi hj hr hir hjr hangle _ hiW _ hjW
-      (hx ii).1 (hx jj).1 same hs
+    refine ⟨?_,?_⟩
+    · intro hs
+      have hsides := hs
+      rw [hsi,hsj] at hsides
+      have same :
+          (0 < crossingDet (deriv (c r) (if a r = v then 0 else 1)) (outgoingTangent a c v i)) ↔
+          (0 < crossingDet (deriv (c r) (if a r = v then 0 else 1)) (outgoingTangent a c v j)) := by
+        constructor
+        · intro h
+          by_contra hn
+          simp only [ite_eq_left h,ite_eq_right hn] at hsides
+          linarith
+        · intro h
+          by_contra hn
+          simp only [ite_eq_right hn,ite_eq_left h] at hsides
+          linarith
+      exact hcompare e hv i j v hi hj hr hir hjr hangle _ hiW _ hjW
+        (hx ii).1 (hx jj).1 same hs
+    · exact drawing_corner_opposite_side_order h r i j v hi hj hr hir hjr e hcentre he
+        hangle hδ hsi hsj
 
 #print axioms drawing_cut_corner_exit_order
 
